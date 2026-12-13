@@ -17,32 +17,44 @@ Hệ thống có khả năng nhận diện cảnh báo từ Prometheus, tự đ�
 * **AI Model Gateway:** OpenRouter (`ling-3.0-flash` hoặc các model tương đương)
 * **Compute Targets:** Docker, Proxmox VE (QEMU/LXC)
 
-## 🛠️ Hướng Dẫn Triển Khai
-1. Clone dự án này về máy: `git clone https://github.com/tdev8x/tlab-monitor.git`
-2. Tạo file `.env` dựa trên mẫu `.env.example` và điền các API Key của bạn.
-3. Import file `database/init.sql` vào PostgreSQL để tạo bảng.
-4. Nạp lần lượt 4 file JSON trong thư mục `n8n-workflows` vào hệ thống n8n của bạn.
-5. Xem chi tiết cấu hình và sơ đồ kiến trúc tại `docs/TLabMonitor_EN.html`.
+<a name="cai-dat"></a>
+## 🛠️ Cài đặt nhanh
+
+[English guide](README.md#quick-start)
+
+### 1. Chuẩn bị cấu hình
+
+Trên máy chủ đã cài Git và Docker Compose, chạy các lệnh sau.
+
+```bash
+git clone https://github.com/tdev8x/tlab-monitor.git
+cd tlab-monitor
+cp .env.example .env
+```
+
+Mở `.env`, đặt mật khẩu cơ sở dữ liệu và điền thông tin xác thực cho các dịch vụ bạn dùng. Giữ kín tệp này.
+
+### 2. Khởi động các dịch vụ
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+Khi khởi động lần đầu với vùng lưu trữ PostgreSQL trống, container cơ sở dữ liệu tự chạy [init.sql](database/init.sql).
+
+### 3. Kết nối n8n và nhập quy trình
+
+1. Trong mạng nội bộ, mở `http://<IP_MÁY_CHỦ>:5678` và tạo tài khoản quản trị n8n.
+2. Trong n8n, tạo kết nối PostgreSQL tên `PostgreSQL Homelab`. Với cơ sở dữ liệu đi kèm, dùng máy chủ `tlab-db`, cổng `5432` và các giá trị `DB_NAME`, `DB_USER`, `DB_PASSWORD` trong `.env`.
+3. Nhập lần lượt [OC-1](n8n-workflows/OC-1.json), [OC-2](n8n-workflows/OC-2.json), [OC-3](n8n-workflows/OC-3.json) và [OC-4](n8n-workflows/OC-4.json). Kiểm tra thông tin xác thực và máy chủ đích của từng quy trình trước khi kích hoạt.
+
+## 📚 Tài liệu kỹ thuật
+
+Mở tệp HTML trong thư mục dự án trên máy bằng trình duyệt.
+
+[Tiếng Việt](docs/TLabMonitor_VN.html) · [English](docs/TLabMonitor_EN.html)
 
 ## 📜 Giấy phép
+
 Dự án mã nguồn mở phục vụ cộng đồng quản trị hệ thống và DevOps.
-
-## 🛠️ Hướng Dẫn Cài Đặt Nhanh
-
-**Bước 1: Tải mã nguồn & Cấu hình môi trường**
-Sao chép tệp mẫu và điền các API Key, IP mạng LAN của bạn vào.
-
-`git clone https://github.com/tdev8x/tlab-monitor.git`
-`cd tlab-monitor`
-`cp .env.example .env`
-`nano .env`
-
-**Bước 2: Khởi chạy toàn bộ hệ thống**
-Hệ thống sử dụng Docker Compose để tự động dựng Database, n8n, Proxy và Monitoring Stack.
-
-`docker compose up -d`
-
-**Bước 3: Nhập Workflows vào n8n**
-1. Truy cập vào `http://<IP_MÁY_CHỦ>:5678` và tạo tài khoản Admin.
-2. Vào mục **Settings > Credentials**, thêm một kết nối PostgreSQL với tên `PostgreSQL Homelab` (Nhập Database: `tlab_db` và mật khẩu từ file `.env`).
-3. Import lần lượt 4 tệp JSON trong thư mục `n8n-workflows` và bật **Active** lên. TLab Monitor đã sẵn sàng vận hành!

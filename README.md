@@ -21,30 +21,43 @@
 
 ---
 
-## 🛠️ Quick Start Deployment / Hướng Dẫn Cài Đặt Nhanh
+## Quick start
 
-**Step 1: Clone repository & Configure environment / Tải mã nguồn & Cấu hình môi trường**
+[Hướng dẫn bằng tiếng Việt](README_VN.md#cai-dat)
+
+### 1. Configure the environment
+
+With Git and Docker Compose installed, run the following commands on your server.
+
 ```bash
 git clone https://github.com/tdev8x/tlab-monitor.git
 cd tlab-monitor
 cp .env.example .env
-nano .env
-Step 2: Spin up the Core Stack / Khởi chạy toàn bộ hệ thống
+```
 
-Bash
+Edit `.env` to set the database password and the credentials for your integrations. Keep this file private.
+
+### 2. Start the services
+
+```bash
 docker compose up -d
-Step 3: Import n8n Workflows / Nhập Workflows vào n8n
+docker compose ps
+```
 
-Access your n8n instance at http://<SERVER_IP>:5678 and create an Admin account.
+On the first start with an empty PostgreSQL data volume, the database container runs [init.sql](database/init.sql) automatically.
 
-Go to Settings > Credentials, add a PostgreSQL connection named PostgreSQL Homelab (Database: tlab_db, password matching your .env).
+### 3. Connect n8n and import the workflows
 
-Import the 4 JSON files in /n8n-workflows and toggle them to Active.
+1. Open `http://<SERVER_IP>:5678` on your local network and create your n8n owner account.
+2. In n8n, create a PostgreSQL credential named `PostgreSQL Homelab`. For the bundled database, use host `tlab-db`, port `5432`, and the values of `DB_NAME`, `DB_USER` and `DB_PASSWORD` from `.env`.
+3. Import [OC-1](n8n-workflows/OC-1.json), [OC-2](n8n-workflows/OC-2.json), [OC-3](n8n-workflows/OC-3.json) and [OC-4](n8n-workflows/OC-4.json). Check each workflow's credentials and target hosts before activating it.
 
-📚 Documentation / Tài Liệu Kỹ Thuật
-English Technical Spec (HTML)
+## 📚 Technical documentation
 
-Tài liệu Kỹ thuật Tiếng Việt (HTML)
+Open the HTML files from your local copy in a browser.
 
-📜 License
+[English](docs/TLabMonitor_EN.html) · [Tiếng Việt](docs/TLabMonitor_VN.html)
+
+## 📜 License
+
 This project is open-sourced for the Homelab and DevOps community.
