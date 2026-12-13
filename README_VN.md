@@ -34,6 +34,10 @@ cp .env.example .env
 
 Mở `.env`, đặt mật khẩu cơ sở dữ liệu và điền thông tin xác thực cho các dịch vụ bạn dùng. Giữ kín tệp này.
 
+Trước khi chạy Compose, mở [prometheus/prometheus.yml](prometheus/prometheus.yml). Thay `<SERVER_IP>` và `<APP_SERVER_IP>` bằng địa chỉ mà container Prometheus truy cập được. Xóa các mục tiêu mẫu bạn không cần giám sát.
+
+Cấu hình mẫu dùng Node Exporter ở cổng `9100`, cAdvisor ở cổng `8080` và Blackbox Exporter tại `blackbox-exporter:9115`. Compose không khởi chạy ba dịch vụ này. Nếu Blackbox Exporter dùng địa chỉ khác, hãy sửa `replacement` trong cả hai mục `blackbox` và `blackbox-tcp`.
+
 ### 2. Khởi động các dịch vụ
 
 ```bash
