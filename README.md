@@ -37,6 +37,10 @@ cp .env.example .env
 
 Edit `.env` to set the database password and the credentials for your integrations. Keep this file private.
 
+Before starting Compose, edit [prometheus/prometheus.yml](prometheus/prometheus.yml). Replace `<SERVER_IP>` and `<APP_SERVER_IP>` with addresses reachable from the Prometheus container. Remove any example targets you do not monitor.
+
+The sample jobs expect Node Exporter on port `9100`, cAdvisor on `8080` and a Blackbox Exporter at `blackbox-exporter:9115`. Compose does not start these exporters. If you use a different Blackbox Exporter address, update `replacement` in both `blackbox` and `blackbox-tcp`.
+
 ### 2. Start the services
 
 ```bash
