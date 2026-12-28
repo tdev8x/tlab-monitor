@@ -91,8 +91,8 @@ const words = {
   escalate: ['Khi nào cần báo đội trực', 'When to escalate'],
   closed: ['Tắt', 'Off'],
   off: [
-    'Đang dùng quy tắc tại máy. Bạn có thể kết nối Ollama hoặc OpenRouter để AI so sánh hai giả thuyết theo dữ liệu trên.',
-    'Local rules are active. Connect Ollama or OpenRouter to compare two hypotheses against this evidence.',
+    'Đang dùng quy tắc tại máy. Bạn có thể kết nối Ollama, Open WebUI hoặc OpenRouter để AI so sánh hai giả thuyết theo dữ liệu trên.',
+    'Local rules are active. Connect Ollama, Open WebUI or OpenRouter to compare two hypotheses against this evidence.',
   ],
   enabled: [
     'AI chỉ tư vấn. Không có quyền thực thi thao tác.',
@@ -434,7 +434,11 @@ $('load').onclick = () => {
 $('ask').onclick = () => {
   const e = evidence();
   $('destination').textContent =
-    t(cfg.provider === 'ollama' ? 'local' : 'remote') + ' · ' + cfg.model;
+    (cfg.provider === 'openwebui'
+      ? 'Open WebUI · ' + cfg.origin + (cfg.origin.startsWith('http:') ? ' ⚠ HTTP' : '')
+      : t(cfg.provider === 'ollama' ? 'local' : 'remote')) +
+    ' · ' +
+    cfg.model;
   $('preview').textContent = JSON.stringify({ ...e, priority: priority(e) }, null, 2);
   $('confirm').showModal();
 };

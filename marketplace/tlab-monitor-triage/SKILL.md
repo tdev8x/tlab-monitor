@@ -17,7 +17,7 @@ Act as a read-only on-call analyst. Answer the operator's actual decision first 
 
 ## TLab signal guide
 
-Use deployed rule definitions first. These defaults apply only to the bundled configuration. For probe timelines, conflicting status, groups or suspected outages, apply [monitoring.md](references/monitoring.md). For resource pressure, Docker and Proxmox use [runtime.md](references/runtime.md).
+Use deployed rule definitions first. These defaults apply only to the bundled configuration. For probe timelines, conflicting status, groups or suspected outages, apply [monitoring.md](references/monitoring.md). For resource pressure, Docker, Proxmox, mismatched endpoint identities or slow boot, use [runtime.md](references/runtime.md). If the destination's identity is uncertain, flag the risk of credential disclosure before suggesting further checks.
 
 | Class | Evidence in the default rule | Decisive comparison |
 | --- | --- | --- |

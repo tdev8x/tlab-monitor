@@ -25,13 +25,24 @@ TLAB_MODEL=provider/model
 TLAB_AI_KEY=
 ```
 
+- **Open WebUI**. Dùng máy chủ đã xác minh có hỗ trợ đường dẫn `/ollama/api/chat` và quyền dùng mô hình. Chỉ đặt địa chỉ gốc HTTPS, không thêm dấu gạch chéo cuối. Khóa dùng riêng cho Open WebUI.
+
+```dotenv
+TLAB_DESK_PROVIDER=openwebui
+TLAB_WEBUI_ORIGIN=https://models.example.org
+TLAB_WEBUI_KEY=replace-with-a-private-key
+TLAB_MODEL=qwen2.5-coder:1.5b
+```
+
+Với mạng thử nghiệm cách ly, chỉ khi đã xác minh đúng máy và chấp nhận rủi ro lộ khóa, có thể bật `TLAB_ALLOW_HTTP_LAB=true` cho địa chỉ IPv4 riêng. HTTP truyền khóa dạng rõ. Không dùng nếu trùng IP. Dùng HTTPS khi cung cấp dịch vụ.
+
 Khởi động lại bằng `node --env-file=desk.env desk/server.mjs`. Tệp cấu hình chỉ để trên máy, đặt quyền đọc riêng và không chia sẻ. Tắt tích hợp bằng `TLAB_DESK_PROVIDER=off`. Các biến môi trường đang có của tiến trình được ưu tiên. Tệp này độc lập với `.env` của hệ thống n8n.
 
 ## English
 
 From the extracted root use Node.js 22.9+ and run `node desk/server.mjs`. Open http://127.0.0.1:4788, choose EN and try a sample. Stop with Ctrl+C. No additional packages are needed. Import a sanitized Alertmanager webhook or array of up to 100 alerts (512,000 characters). The number identifies the first row of the group, starting at one. Complete the observations for that incident. Export before replacing a session or closing the tab.
 
-AI is off by default. Copy a sanitized brief into an approved chat, or configure a private `desk.env` next to the desk folder using one of the examples above and start with `node --env-file=desk.env desk/server.mjs`. Select a locally installed Ollama model with structured outputs, or a compatible OpenRouter model with ZDR routing. Review the destination before each request. External requests can incur charges. Keep secrets private. The local server checks Host and Origin, but is intended only for a trusted single-user computer. Other local processes can access it. Never expose it through a reverse proxy or shared host.
+AI is off by default. Copy a sanitized brief into an approved chat, or configure a private `desk.env` next to the desk folder using one of the examples above and start with `node --env-file=desk.env desk/server.mjs`. Select a locally installed Ollama model with structured outputs, or a compatible OpenRouter model with ZDR routing. Open WebUI requires an authenticated Ollama proxy at `/ollama/api/chat` with schema support. Use a trusted HTTPS origin without a trailing slash. Only the desktop lab option `TLAB_ALLOW_HTTP_LAB=true` permits cleartext HTTP to a private IPv4 literal. It exposes the key on the network. Avoid it on shared networks or whenever endpoint identity is uncertain. Review the destination before each request. External requests can incur charges. Keep secrets private. The local server checks Host and Origin, but is intended only for a trusted single-user computer. Other local processes can access it. Never expose it through a reverse proxy or shared host.
 
 The browser groups alerts locally. Model messages contain fixed instructions, eight categorical fields and a priority derived from them. The model does not receive the raw alert body, machine names or annotations. Model suggestions are untrusted text and cannot trigger operations. Check all advice with the incident owner. Responses can be wrong or unavailable. The desk does not monitor continuously or store sessions. Reports and copied text remain under your control.
 

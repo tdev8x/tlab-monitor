@@ -18,3 +18,4 @@ Thumbs.db
 /controller/node_modules/
 __pycache__/
 /dist/
+/compose.ca.yml

@@ -1,4 +1,4 @@
-"""Build only the standalone desk and the marketplace skill. Python 3.10+."""
+"""Build three independent previews from explicit file lists. Python 3.10+."""
 import hashlib
 import sys
 from pathlib import Path
@@ -43,9 +43,27 @@ if not manifest.startswith("---\nname: tlab-monitor-triage\ndescription: "):
 if any(f"({ref})" not in manifest for ref in refs):
     raise ValueError("Missing skill reference")
 
-pack("TLab-Monitor-Agensi-RC2.zip", SKILL,
+pack("TLab-Monitor-Agensi-RC3.zip", SKILL,
      {name: name for name in ["SKILL.md", *refs]})
 desk = ["desk/index.html", "desk/desk.css", "desk/app.mjs", "desk/tdev.png",
         "desk/server.mjs", "controller/evidence.mjs", "controller/advisory.mjs"]
-pack("TLab-Incident-Desk-RC2.zip", ROOT,
+pack("TLab-Incident-Desk-RC3.zip", ROOT,
      {"desk/README.md": "README.md", **{name: name for name in desk}})
+
+# Never glob a checkout. Operators keep live credentials and deployment data here.
+stack = [
+    ".env.example", ".gitignore", "README.md", "README_VN.md", "docker-compose.yml",
+    "compose.docker.yml", "setup.mjs", "smoke.mjs", "targets.example.json",
+    "controller/.dockerignore", "controller/Dockerfile", "controller/package.json",
+    "controller/package-lock.json", "controller/adapters.mjs", "controller/engine.mjs",
+    "controller/http.mjs", "controller/recovery.mjs", "controller/server.mjs",
+    "database/init.sql", "database/002_approval.sql", "database/003_controller.sql",
+    "prometheus/alertmanager.yml", "prometheus/blackbox.yml", "prometheus/host_alerts.yml",
+    "prometheus/prometheus.yml", "prometheus/test/triage.test.yml", "desk/README.md", *desk,
+    "docs/operations.md", "docs/triage.md", "marketplace/LISTING.md",
+    "tools/monitor-check.mjs", "tools/prepare-lab.cjs", "tools/package.py",
+    *[f"controller/test/{name}.test.mjs" for name in ("advisory", "engine", "interfaces", "startup")],
+    *[f"n8n-workflows/OC-{i}.json" for i in range(1, 5)],
+    *[f"marketplace/tlab-monitor-triage/{name}" for name in ("SKILL.md", *refs)],
+]
+pack("TLab-Monitor-Self-Hosted-RC3.zip", ROOT, {name: name for name in stack})

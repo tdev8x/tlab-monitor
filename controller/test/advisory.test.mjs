@@ -28,6 +28,63 @@ const alert = {
 const response = (result = answer) =>
   Response.json({ done: true, message: { content: JSON.stringify(result) } });
 
+const gateway = {
+  ...local,
+  provider: 'openwebui',
+  webuiOrigin: 'https://models.example:3000',
+  webuiKey: 'LAB_ONLY',
+};
+test('Open WebUI uses its own credential and a fixed Ollama endpoint', async (t) => {
+  const send = async (url, opts) => {
+    assert.equal(url, gateway.webuiOrigin + '/ollama/api/chat');
+    assert.equal(opts.headers.Authorization, 'Bearer LAB_ONLY');
+    assert.equal(opts.redirect, 'error');
+    assert.doesNotMatch(opts.body, /LAB_ONLY|CREDENTIAL|PRIVATE/);
+    assert.equal(JSON.parse(opts.body).format.additionalProperties, false);
+    return response();
+  };
+  const app = createDesk(gateway, send);
+  app.listen(0, '127.0.0.1');
+  await once(app, 'listening');
+  t.after(() => app.close());
+  const base = 'http://127.0.0.1:' + app.address().port;
+  assert.deepEqual(await (await fetch(base + '/config')).json(), {
+    provider: gateway.provider,
+    model: gateway.model,
+    origin: gateway.webuiOrigin,
+  });
+  const result = await fetch(base + '/analyze', {
+    method: 'POST',
+    headers: { Origin: base, 'Content-Type': 'application/json', 'X-TLab-Review': '1' },
+    body: JSON.stringify({ ...input, webuiOrigin: 'https://other.example', secret: 'PRIVATE' }),
+  });
+  assert.deepEqual(await result.json(), answer);
+});
+
+test('Reject unsafe or ambiguous gateway origins before sending a request', () => {
+  for (const webuiOrigin of [
+    'http://example.org',
+    'http://169.254.169.254',
+    'http://172.32.0.1',
+    'http://10.1.1.1.example',
+    'https://user:pass@example.org',
+    'https://example.org/',
+    'https://example.org?key=abc',
+    'https://example.org/#data',
+    'ftp://10.0.0.1',
+    'http://0x7f000001',
+    '',
+    undefined,
+  ])
+    assert.throws(() => advisor({ ...gateway, webuiOrigin, allowHttpLab: true }));
+  const lab = { ...gateway, webuiOrigin: 'http://192.168.50.2:3000' };
+  assert.throws(() => advisor(lab));
+  assert.doesNotThrow(() => advisor({ ...lab, allowHttpLab: true }));
+  assert.throws(() => advisor({ ...gateway, webuiKey: undefined }));
+  assert.throws(() => advisor({ ...gateway, webuiKey: 'bad\nheader' }));
+  assert.throws(() => advisor({ ...gateway, model: 'fixture-cloud' }));
+});
+
 test('group by identity and cycle and discard identifiers and instructions', () => {
   const rows = parseBatch(
     JSON.stringify({

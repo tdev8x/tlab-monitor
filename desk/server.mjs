@@ -34,7 +34,11 @@ export function createDesk(cfg, send) {
     if (req.headers.host !== host) return reply(403, {});
     if (req.method === 'GET' && files.has(req.url)) return reply(200, ...files.get(req.url));
     if (req.method === 'GET' && req.url === '/config')
-      return reply(200, { provider, model: provider === 'off' ? '' : cfg.model });
+      return reply(200, {
+        provider,
+        model: provider === 'off' ? '' : cfg.model,
+        ...(provider === 'openwebui' ? { origin: cfg.webuiOrigin } : {}),
+      });
     if (req.method !== 'POST' || req.url !== '/analyze') return reply(404, {});
     if (
       req.headers.origin !== 'http://' + host ||
@@ -70,7 +74,15 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     TLAB_MODEL: model,
     TLAB_AI_KEY: aiKey,
   } = process.env;
-  const desk = createDesk({ provider, model, aiKey, timeoutMs: 60000 });
+  const desk = createDesk({
+    provider,
+    model,
+    aiKey,
+    timeoutMs: 60000,
+    webuiOrigin: process.env.TLAB_WEBUI_ORIGIN,
+    webuiKey: process.env.TLAB_WEBUI_KEY,
+    allowHttpLab: process.env.TLAB_ALLOW_HTTP_LAB === 'true',
+  });
   desk.on('error', (err) => {
     console.error('Desk unavailable', err.code);
     process.exitCode = 1;

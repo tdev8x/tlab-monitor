@@ -61,12 +61,13 @@ export function createIO(
       const container = '/containers/' + before.Id;
       await local('POST', container + '/restart');
       await wait(10000);
-      const { State } = await local('GET', container + '/json');
-      return (
-        State?.Running === true &&
-        !State.Restarting &&
-        (!State.Health || State.Health.Status === 'healthy')
-      );
+      for (let attempt = 0; attempt <= 8; attempt++) {
+        const { State } = await local('GET', container + '/json');
+        if (State?.Running !== true || State.Restarting) return false;
+        if (!State.Health || State.Health.Status === 'healthy') return true;
+        if (State.Health.Status !== 'starting' || attempt === 8) return false;
+        await wait(5000);
+      }
     }
     check(cfg.pveOrigin && p.origin === cfg.pveOrigin && cfg.pveToken);
     const base = p.origin + '/api2/json/nodes/' + p.node + '/' + p.type + '/' + p.vmid + '/status/';

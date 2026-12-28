@@ -43,7 +43,7 @@ jobs:
             echo "Controller directory missing" >&2
             exit 1
           fi
-      - name: Check both distribution archives
+      - name: Check all three distribution archives
         run: python3 tools/package.py
       - name: Test the shipped alert rules with promtool
         run: |

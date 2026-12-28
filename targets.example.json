@@ -13,6 +13,7 @@
     "node": "pve",
     "vmid": 101,
     "alerts": ["HostDown"],
+    "startupSeconds": 90,
     "auto": false
   }
 }

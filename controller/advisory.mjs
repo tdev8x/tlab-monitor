@@ -1,3 +1,4 @@
+import { isIPv4 } from 'node:net';
 import { normalize, priority } from './evidence.mjs';
 
 const properties = {
@@ -32,14 +33,34 @@ A resolved notification is not proof of service health. A process exit alone can
 Compare two hypotheses using an observable discriminator. Respect the supplied triage priority.
 Never advise actions that change state, invoke tools or claim a check was performed. No commands, links, credentials, percentages, invented names, approvals, closure or severity decisions. Return only the requested JSON object.`;
 
+function webuiOrigin(cfg) {
+  let url;
+  try {
+    url = new URL(cfg.webuiOrigin);
+  } catch {
+    throw Error('Set TLAB_WEBUI_ORIGIN');
+  }
+  const privateIP =
+    isIPv4(url.hostname) && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(url.hostname);
+  const lab = cfg.allowHttpLab === true && privateIP && url.protocol === 'http:';
+  if (url.origin !== cfg.webuiOrigin || (url.protocol !== 'https:' && !lab))
+    throw Error('Use an HTTPS origin without a path or credentials');
+  if (typeof cfg.webuiKey !== 'string' || !/^[!-~]{1,4096}$/.test(cfg.webuiKey))
+    throw Error('Set TLAB_WEBUI_KEY');
+  return url.origin;
+}
+
 export function providerOf(cfg) {
   const provider = cfg.provider || (cfg.aiKey ? 'openrouter' : 'off');
-  if (!['off', 'openrouter', 'ollama'].includes(provider)) throw Error('Unknown AI provider');
+  if (!['off', 'openrouter', 'ollama', 'openwebui'].includes(provider))
+    throw Error('Unknown AI provider');
   if (provider === 'off') return provider;
   if (typeof cfg.model !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,149}$/.test(cfg.model))
     throw Error('Set TLAB_MODEL');
   if (provider === 'openrouter' && !cfg.aiKey) throw Error('Set TLAB_AI_KEY');
-  if (provider === 'ollama' && /cloud/i.test(cfg.model)) throw Error('Use a local Ollama model');
+  if (provider === 'openwebui') webuiOrigin(cfg);
+  if (provider !== 'openrouter' && /cloud/i.test(cfg.model))
+    throw Error('Use a local Ollama model');
   return provider;
 }
 
@@ -80,7 +101,9 @@ async function readResponse(res) {
 
 export function advisor(cfg, send = fetch) {
   const provider = providerOf(cfg);
-  const local = provider === 'ollama';
+  const local = provider === 'ollama' || provider === 'openwebui';
+  const gateway = provider === 'openwebui' ? webuiOrigin(cfg) : null;
+  const gatewayKey = gateway && cfg.webuiKey;
   let pending = 0;
   let times = [];
   return async (raw) => {
@@ -99,6 +122,7 @@ export function advisor(cfg, send = fetch) {
       const body = { model: cfg.model, messages, stream: false };
       const headers = { 'Content-Type': 'application/json' };
       if (local) {
+        if (gateway) headers.Authorization = 'Bearer ' + gatewayKey;
         body.format = schema;
         body.options = { temperature: 0, num_predict: 500 };
       } else {
@@ -111,7 +135,9 @@ export function advisor(cfg, send = fetch) {
         };
       }
       const url = local
-        ? 'http://127.0.0.1:11434/api/chat'
+        ? gateway
+          ? gateway + '/ollama/api/chat'
+          : 'http://127.0.0.1:11434/api/chat'
         : 'https://openrouter.ai/api/v1/chat/completions';
       const res = await send(url, {
         method: 'POST',

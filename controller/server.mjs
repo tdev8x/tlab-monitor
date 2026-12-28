@@ -18,11 +18,14 @@ const cfg = {
   ntfy: env.NTFY_URL,
   ntfyToken: env.NTFY_TOKEN,
   aiKey: env.TLAB_AI_KEY,
+  provider: env.TLAB_AI_PROVIDER,
+  webuiOrigin: env.TLAB_WEBUI_ORIGIN,
+  webuiKey: env.TLAB_WEBUI_KEY,
   model: env.TLAB_MODEL,
 };
 check(!cfg.live || Object.keys(cfg.targets).length > 0);
 check(!cfg.ntfy || cfg.ntfyToken);
-check(!cfg.aiKey || cfg.model);
+check(!cfg.provider || ['off', 'openrouter', 'openwebui'].includes(cfg.provider));
 const pool = new pg.Pool({
   password: read('/run/secrets/db_app'),
   connectionTimeoutMillis: 5000,
