@@ -59,6 +59,91 @@ export function priority(e) {
   return 'investigate';
 }
 
+// A saved observation records entry time, not scrape time. Repeated clicks
+// never become extra evidence for recovery.
+export function recordPoint(item, at = new Date()) {
+  const evidence = normalize({ ...item, language: 'en' });
+  const history = item.history || [];
+  if (history.length && JSON.stringify(history.at(-1).evidence) === JSON.stringify(evidence))
+    return 'unchanged';
+  if (history.length >= 50) return 'full';
+  history.push({ at: at.toISOString(), evidence });
+  item.history = history;
+  return 'saved';
+}
+
+export function differences(before, after) {
+  const previous = normalize(before),
+    current = normalize(after);
+  return Object.keys(fields)
+    .filter((k) => k !== 'language' && previous[k] !== current[k])
+    .map((k) => [k, previous[k], current[k]]);
+}
+
+// Compare using scaled integers. A rate equal to the threshold does not exceed it.
+export function burnPair(input) {
+  if (!input) return null;
+  const decimal = (text) => {
+    if (typeof text !== 'string' || !/^\d{1,6}([.,]\d{1,6})?$/.test(text)) return null;
+    const [a, b = ''] = text.split(/[.,]/);
+    return BigInt(a + b.padEnd(6, '0'));
+  };
+  const count = (text) =>
+    typeof text === 'string' && /^\d{1,15}$/.test(text) ? BigInt(text) : null;
+  const objective = decimal(input.goal),
+    limit = decimal(input.limit);
+  const [n, b, m, c] = ['total1', 'bad1', 'total5', 'bad5'].map((k) => count(input[k]));
+  if (
+    !objective ||
+    objective >= 100000000n ||
+    !limit ||
+    !n ||
+    !m ||
+    b === null ||
+    c === null ||
+    b > n ||
+    c > m ||
+    m > n ||
+    c > b ||
+    m - c > n - b
+  )
+    return { status: 'incomplete' };
+  const rate = (bad, total) => {
+    const numerator = bad * 100000000n,
+      denominator = total * (100000000n - objective);
+    return {
+      burn: Number(numerator) / Number(denominator),
+      above: numerator * 1000000n > denominator * limit,
+    };
+  };
+  const hour = rate(b, n),
+    short = rate(c, m);
+  return { hour, short, status: hour.above && short.above ? 'breach' : 'below' };
+}
+
+export function assessment(item) {
+  const result = priority(item);
+  if (['impact', 'urgent'].includes(result)) return result;
+  return burnPair(item.counts)?.status === 'breach' ? 'conflict' : result;
+}
+
+export function triageOrder(rows) {
+  const levels = [
+    'impact',
+    'urgent',
+    'conflict',
+    'ambiguous',
+    'gap',
+    'investigate',
+    'single',
+    'signal',
+    'review',
+  ];
+  return rows
+    .map((_, i) => i)
+    .sort((a, b) => levels.indexOf(assessment(rows[a])) - levels.indexOf(assessment(rows[b])));
+}
+
 // Never collapse different label sets or alert cycles merely because a notification grouped them.
 export function parseBatch(text) {
   if (typeof text !== 'string' || text.length > 512000) throw Error('Size');
@@ -76,7 +161,10 @@ export function parseBatch(text) {
       throw Error('Alert');
     const labelSet = Object.entries(a.labels).sort(([a], [b]) => a.localeCompare(b));
     if (labelSet.some(([, v]) => typeof v !== 'string')) throw Error('Label');
-    const identified = Boolean(a.labels.instance || a.labels.container || a.fingerprint);
+    if (a.fingerprint != null && typeof a.fingerprint !== 'string') throw Error('Fingerprint');
+    const identified = Boolean(
+      a.labels.instance?.trim() || a.labels.container?.trim() || a.fingerprint?.trim(),
+    );
     const key =
       identified && typeof a.startsAt === 'string' && Number.isFinite(Date.parse(a.startsAt))
         ? JSON.stringify([labelSet, a.fingerprint || '', a.startsAt])

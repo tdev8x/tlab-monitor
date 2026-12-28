@@ -38,6 +38,7 @@ export function createDesk(cfg, send) {
         provider,
         model: provider === 'off' ? '' : cfg.model,
         ...(provider === 'openwebui' ? { origin: cfg.webuiOrigin } : {}),
+        ...(cfg.compact && provider !== 'off' ? { guided: true } : {}),
       });
     if (req.method !== 'POST' || req.url !== '/analyze') return reply(404, {});
     if (
@@ -79,6 +80,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     model,
     aiKey,
     timeoutMs: 60000,
+    compact: process.env.TLAB_GUIDED === 'true',
     webuiOrigin: process.env.TLAB_WEBUI_ORIGIN,
     webuiKey: process.env.TLAB_WEBUI_KEY,
     allowHttpLab: process.env.TLAB_ALLOW_HTTP_LAB === 'true',

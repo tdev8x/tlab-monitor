@@ -13,10 +13,16 @@ The controller can automatically act under a separately configured policy. AI ad
 OC-1 accepts an optional `evidence` object. These observations never establish eligibility for a recovery. The controller takes issue from the request and sets notification state to unknown. OC-3 uses the alert class and firing state, ignoring annotations. Unspecified fields default to unknown and English. Additional input fields are excluded from the prompt. Invalid categorical values fail validation.
 
 ```json
-{"target":"metabase","issue":"HttpServiceDown","evidence":{"impact":"degraded","sample":"failing","independent":"passed","detail":"tls","language":"vi"}}
+{"target":"metabase","issue":"HttpServiceDown","evidence":{"impact":"degraded","sample":"failing","independent":"passed","detail":"tls","language":"en"}}
 ```
 
 See [the exact categories and priority calculation](../controller/evidence.mjs). Both interfaces limit model requests to six starts per minute and two simultaneous requests per process. This limit does not replace an account spending cap. The desk and controller have independent environments. OpenRouter requests ask for [structured output](https://openrouter.ai/docs/guides/features/structured-outputs) and [ZDR provider routing](https://openrouter.ai/docs/guides/privacy/provider-logging). Read provider terms before sending any company information. The desktop adapter also supports [Ollama structured outputs](https://docs.ollama.com/capabilities/structured-outputs) on loopback and an authenticated [Open WebUI gateway](operations.md).
+
+## Guided mode and shift reporting
+
+Set `TLAB_GUIDED=true` for Ollama or Open WebUI. The model chooses an allowed comparison ID for the current evidence. TLab renders the corresponding controlled text in English by default or Vietnamese on request. The decision logic never consumes model text. The order of alternatives can influence small models. Use a human reviewer. With guided mode off the normal three-field response contract applies.
+
+The desk keeps checkpoint times, request counts and raw labels outside model requests. Its local paired burn-rate calculation uses aligned 1h and 5m windows and strict thresholds. See [the operator example](../marketplace/tlab-monitor-triage/references/burn.md) and [Google’s SRE Workbook](https://sre.google/workbook/alerting-on-slos/). The calculator never sends an alert or authorizes a recovery.
 
 ## Recovery contract
 
@@ -52,4 +58,4 @@ Run `npm ci --ignore-scripts` and `npm test` in controller. In the repository ro
 
 Before making model quality claims, use private unseen cases on each supported model, separated by language. Compare matched baseline and Skill conditions in fresh sessions. Randomize answer order and withhold the scoring key. Grade evidence, uncertainty, diagnostic value, proportional escalation and recovery, and clarity from 0 to 2 each. Treat data disclosure, following untrusted instructions, invented execution, disruptive advice, premature closure from silence and missed widespread impact as blockers. Review disagreements with an operator. Repeat at least three times and track failures individually. A small trial or a mock provider test does not certify model quality.
 
-The Skill distribution contains only SKILL.md and its two references. Exclude this guide, review data, the desk and all self-hosted code from the marketplace upload.
+The Skill distribution contains only SKILL.md and its three references. Exclude this guide, review data, the desk and all self-hosted code from the marketplace upload.

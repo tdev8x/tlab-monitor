@@ -6,7 +6,7 @@ TLab Monitor nhận cảnh báo Prometheus qua n8n và lưu quyết định vào
 
 ## Ứng dụng Incident Desk
 
-Chạy `node desk/server.mjs` với Node.js 22.9+ rồi mở [giao diện trên máy](http://127.0.0.1:4788). Bạn có thể nhập JSON Alertmanager đã ẩn danh, đối chiếu bằng chứng và xuất báo cáo tiếng Việt hoặc tiếng Anh ngay cả khi chưa có Docker hay API key. [Hướng dẫn dùng AI](desk/README.md) · [Cơ sở kỹ thuật và kiểm thử](docs/triage.md).
+Chạy `node desk/server.mjs` với Node.js 22.9+ rồi mở [giao diện trên máy](http://127.0.0.1:4788). Ứng dụng mặc định dùng tiếng Anh. Chọn **VI** rồi chọn **Bàn giao ca trực** để thử xếp hạng sự cố, so sánh mốc và tính mức tiêu hao ngân sách lỗi. Bạn có thể nhập JSON Alertmanager đã ẩn danh, đối chiếu bằng chứng và xuất báo cáo tiếng Việt hoặc tiếng Anh ngay cả khi chưa có Docker hay API key. [Hướng dẫn dùng AI](desk/README.md) · [Cơ sở kỹ thuật và kiểm thử](docs/triage.md).
 
 ## Chạy thử trên máy cá nhân
 

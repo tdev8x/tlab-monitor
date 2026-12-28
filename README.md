@@ -6,7 +6,7 @@ TLab Monitor receives Prometheus alerts through n8n and records incident decisio
 
 ## Incident Desk
 
-Run `node desk/server.mjs` with Node.js 22.9+ and open [the local desk](http://127.0.0.1:4788). No installation, Docker daemon or API key is needed for local triage. Import sanitized Alertmanager JSON, compare independent evidence, and export a handoff in English or Vietnamese. [Desk setup and optional AI](desk/README.md) · [Evidence and validation](docs/triage.md).
+Run `node desk/server.mjs` with Node.js 22.9+ and open [the local desk](http://127.0.0.1:4788). No installation, Docker daemon or API key is needed for local triage. Choose **Shift handoff** to try a prioritized queue, compare checkpoints and export the shift. Check paired SLO burn rates locally. English is the default, with Vietnamese available from **VI**. Smaller Ollama models can select a diagnostic comparison in optional guided mode. [Desk setup and optional AI](desk/README.md) · [Evidence and validation](docs/triage.md).
 
 ## Local preview
 

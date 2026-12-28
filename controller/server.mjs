@@ -19,6 +19,7 @@ const cfg = {
   ntfyToken: env.NTFY_TOKEN,
   aiKey: env.TLAB_AI_KEY,
   provider: env.TLAB_AI_PROVIDER,
+  compact: env.TLAB_GUIDED === 'true',
   webuiOrigin: env.TLAB_WEBUI_ORIGIN,
   webuiKey: env.TLAB_WEBUI_KEY,
   model: env.TLAB_MODEL,

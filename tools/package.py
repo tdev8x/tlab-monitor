@@ -37,17 +37,17 @@ def pack(filename, base, files):
 
 
 manifest = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-refs = ["references/monitoring.md", "references/runtime.md"]
+refs = ["references/monitoring.md", "references/runtime.md", "references/burn.md"]
 if not manifest.startswith("---\nname: tlab-monitor-triage\ndescription: "):
     raise ValueError("Unexpected skill frontmatter")
 if any(f"({ref})" not in manifest for ref in refs):
     raise ValueError("Missing skill reference")
 
-pack("TLab-Monitor-Agensi-RC3.zip", SKILL,
+pack("TLab-Monitor-Agensi-RC4.zip", SKILL,
      {name: name for name in ["SKILL.md", *refs]})
 desk = ["desk/index.html", "desk/desk.css", "desk/app.mjs", "desk/tdev.png",
-        "desk/server.mjs", "controller/evidence.mjs", "controller/advisory.mjs"]
-pack("TLab-Incident-Desk-RC3.zip", ROOT,
+        "desk/server.mjs", "controller/evidence.mjs", "controller/advisory.mjs", "controller/guided.mjs"]
+pack("TLab-Incident-Desk-RC4.zip", ROOT,
      {"desk/README.md": "README.md", **{name: name for name in desk}})
 
 # Never glob a checkout. Operators keep live credentials and deployment data here.
@@ -62,8 +62,8 @@ stack = [
     "prometheus/prometheus.yml", "prometheus/test/triage.test.yml", "desk/README.md", *desk,
     "docs/operations.md", "docs/triage.md", "marketplace/LISTING.md",
     "tools/monitor-check.mjs", "tools/prepare-lab.cjs", "tools/package.py",
-    *[f"controller/test/{name}.test.mjs" for name in ("advisory", "engine", "interfaces", "startup")],
+    *[f"controller/test/{name}.test.mjs" for name in ("advisory", "desk", "engine", "interfaces", "startup")],
     *[f"n8n-workflows/OC-{i}.json" for i in range(1, 5)],
     *[f"marketplace/tlab-monitor-triage/{name}" for name in ("SKILL.md", *refs)],
 ]
-pack("TLab-Monitor-Self-Hosted-RC3.zip", ROOT, {name: name for name in stack})
+pack("TLab-Monitor-Self-Hosted-RC4.zip", ROOT, {name: name for name in stack})

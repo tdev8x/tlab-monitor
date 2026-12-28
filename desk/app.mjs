@@ -1,7 +1,69 @@
-import { fields, normalize, priority, parseBatch } from './evidence.mjs';
+import {
+  fields,
+  normalize,
+  priority,
+  parseBatch,
+  recordPoint,
+  differences,
+  triageOrder,
+  burnPair,
+  assessment,
+} from './evidence.mjs';
 
 const $ = (id) => document.getElementById(id);
 const words = {
+  slo: ['Tính mức tiêu hao ngân sách lỗi', 'SLO burn rate'],
+  sloHint: [
+    'Hai cửa sổ kết thúc cùng lúc, cùng nhóm yêu cầu. Nhập số đếm chính xác. Dữ liệu chỉ tính trên máy, không gửi cho AI.',
+    'Use aligned windows for the same eligible requests. Enter exact counts. Numbers stay local and are excluded from AI requests.',
+  ],
+  goal: ['SLO thành công (%)', 'Success SLO (%)'],
+  limit: ['Ngưỡng (×)', 'Threshold (×)'],
+  total1: ['Tổng trong 1 giờ', 'Requests in 1h'],
+  bad1: ['Lỗi trong 1 giờ', 'Bad in 1h'],
+  total5: ['Tổng trong 5 phút', 'Requests in 5m'],
+  bad5: ['Lỗi trong 5 phút', 'Bad in 5m'],
+  breach: [
+    'Cả hai cửa sổ vượt ngưỡng. Kiểm tra ngay tác động thực tế.',
+    'Both windows exceed the threshold. Check actual impact now.',
+  ],
+  below: [
+    'Chưa đồng thời vượt ngưỡng. Vẫn cần xác minh ảnh hưởng.',
+    'The pair does not exceed the threshold in both windows. Verify user impact separately.',
+  ],
+  incomplete: [
+    'Cần SLO và ngưỡng hợp lệ, hai cửa sổ có lưu lượng và các số đếm nhất quán.',
+    'Check the SLO, threshold and nested counts. Both windows require traffic.',
+  ],
+  fill: ['Thử số liệu mẫu', 'Try sample counts'],
+  clear: ['Xóa số liệu', 'Clear counts'],
+  conflict: ['Đối chiếu lại trước khi đóng', 'Reconcile evidence before closure'],
+  timeline: ['Diễn biến sự cố', 'Incident timeline'],
+  queue: ['Nhóm cảnh báo theo ưu tiên', 'Alert groups by priority'],
+  shift: ['Tải bàn giao cả ca', 'Export shift handoff'],
+  scenario4: ['Bàn giao ca trực', 'Shift handoff'],
+  record: ['Ghi nhận mốc', 'Save checkpoint'],
+  unchanged: ['Chưa có thay đổi từ mốc trước.', 'No change since the previous checkpoint.'],
+  full: ['Đã ghi đủ 50 mốc. Hãy xuất báo cáo.', '50 checkpoints recorded. Export your report.'],
+  saved: ['Đã ghi mốc trong phiên này.', 'Checkpoint saved for this session.'],
+  recordHint: [
+    'Lưu trước và sau khi kiểm tra để thấy thay đổi. Giờ ghi mốc khác thời điểm đo.',
+    'Record before and after a check to compare changes. Times indicate entry, not measurement.',
+  ],
+  pendingChanges: ['Thay đổi chưa ghi mốc', 'Changes since last checkpoint'],
+  guided: [
+    'AI chọn phép kiểm tra từ hướng dẫn SRE có sẵn. Người trực xác minh kết quả.',
+    'AI selects a comparison from the included SRE guidance. Verify it with the on-call operator.',
+  ],
+  firstPoint: ['Mốc đầu', 'First checkpoint'],
+  reportHint: [
+    'Giờ ghi nhận theo UTC. Các mốc nhập tay không thay thế mẫu đo.',
+    'Entry times are UTC. Manual checkpoints are not measurements.',
+  ],
+  shiftNote: [
+    'Ưu tiên theo dữ liệu đang có. Nhiều nhóm có thể cùng một nguyên nhân.',
+    'Ordered by current evidence. Multiple groups may share a cause.',
+  ],
   manualAI: ['Dùng AI qua sao chép, không cần API key', 'Use your own AI chat without an API key'],
   copyPrompt: ['Sao chép yêu cầu', 'Copy prompt'],
   instructions: [
@@ -282,28 +344,80 @@ const samples = [
     independent: 'passed',
   },
 ];
-let language = 'vi',
+let language = 'en',
   selected = 0,
   example = 1,
-  cases = [normalize(samples[0])],
+  cases = [{ ...normalize(samples[0]), demo: true }],
   epoch = 0,
   advice;
 const cfg = await (await fetch('/config')).json();
 const lang = (pair) => pair[language === 'vi' ? 0 : 1];
 const t = (key) => (words[key] ? lang(words[key]) : key);
 const evidence = () => normalize({ ...cases[selected], language });
-const kind = () =>
-  example
-    ? t('sampleTag')
-    : cases[selected].notifications
-      ? t('batch') +
-        ' · #' +
-        cases[selected].firstIndex +
-        ' · ' +
-        cases[selected].notifications +
-        ' ' +
-        t('notifications')
-      : t('manual');
+const inputs = ['goal', 'limit', 'total1', 'bad1', 'total5', 'bad5'];
+const defaults = { goal: '99.9', limit: '14.4' };
+function burnText(item) {
+  const result = burnPair(item.counts);
+  if (!result || result.status === 'incomplete') return t('incomplete');
+  const format = (x) =>
+    x.burn.toLocaleString(language, { maximumSignificantDigits: 5 }) +
+    '× ' +
+    (x.above ? '>' : '≤') +
+    ' ' +
+    item.counts.limit +
+    '×';
+  return (
+    'SLO ' +
+    item.counts.goal +
+    '% · 1h ' +
+    format(result.hour) +
+    ' · 5m ' +
+    format(result.short) +
+    '\n' +
+    t(result.status)
+  );
+}
+function setCounts() {
+  const item = cases[selected];
+  for (const key of inputs) $(key).value = (item.counts || defaults)[key] ?? '';
+  $('fill').hidden = !item.demo;
+  $('slo').open = Boolean(item.counts);
+}
+for (const key of inputs)
+  $(key).oninput = () => {
+    cases[selected].counts = Object.fromEntries(inputs.map((id) => [id, $(id).value.trim()]));
+    update();
+  };
+$('fill').onclick = () => {
+  if (!cases[selected].demo) return;
+  cases[selected].counts = { ...defaults, total1: '20000', bad1: '320', total5: '2000', bad5: '4' };
+  setCounts();
+  update();
+};
+$('clear').onclick = () => {
+  delete cases[selected].counts;
+  setCounts();
+  $('slo').open = true;
+  update();
+};
+function renderBurn() {
+  $('burn').textContent = burnText(cases[selected]);
+  $('burn').dataset.status = burnPair(cases[selected].counts)?.status || 'incomplete';
+}
+const kind = (i = selected) =>
+  cases[i].demo
+    ? t('sampleTag') + ' · #' + (i + 1)
+    : example
+      ? t('sampleTag')
+      : cases[i].notifications
+        ? t('batch') +
+          ' · #' +
+          cases[i].firstIndex +
+          ' · ' +
+          cases[i].notifications +
+          ' ' +
+          t('notifications')
+        : t('manual');
 function options(el, values, choice, labels = values.map(t)) {
   el.replaceChildren(...values.map((v, i) => new Option(labels[i], v)));
   el.value = choice;
@@ -318,14 +432,82 @@ function block(parent, heading, text) {
   box.append(b, p);
   parent.append(box);
 }
+function describeChanges(before, after) {
+  return differences(before, after)
+    .map(([k, a, b]) => t(k) + ' · ' + t(a) + ' → ' + t(b))
+    .join(' / ');
+}
+function timeline(item) {
+  const list = item.history || [];
+  const lines = list.map(({ at, evidence: e }, i) => [
+    at.slice(0, 19).replace('T', ' ') + ' UTC · ' + lang(decision[priority(e)][0]),
+    i
+      ? describeChanges(list[i - 1].evidence, e)
+      : [
+          t('firstPoint'),
+          e.issue,
+          ...['state', 'rule', 'sample', 'independent', 'impact', 'detail'].map(
+            (k) => t(k) + ' · ' + t(e[k]),
+          ),
+        ].join(' / '),
+  ]);
+  if (list.length) {
+    const diff = describeChanges(list.at(-1).evidence, item);
+    if (diff) lines.push([t('pendingChanges'), diff]);
+  }
+  return lines;
+}
+function renderPoints(message = 'recordHint') {
+  $('recordStatus').textContent = t(message);
+  const el = $('points');
+  el.replaceChildren();
+  for (const [title, body] of timeline(cases[selected]).reverse()) {
+    const li = document.createElement('li'),
+      b = document.createElement('b');
+    b.textContent = title;
+    li.append(b, body);
+    el.append(li);
+  }
+}
+$('record').onclick = () => renderPoints(recordPoint(cases[selected]));
+function renderQueue() {
+  $('queue').hidden = cases.length < 2;
+  const el = $('queueRows');
+  el.replaceChildren();
+  if (cases.length < 2) return;
+  $('queueTitle').textContent = t('queue') + ' · ' + cases.length;
+  for (const i of triageOrder(cases)) {
+    const item = cases[i],
+      status = assessment(item);
+    const button = document.createElement('button'),
+      label = document.createElement('small');
+    button.textContent = '#' + (item.firstIndex ?? i + 1) + ' · ' + item.issue;
+    button.dataset.status = status;
+    label.textContent = status === 'conflict' ? t(status) : lang(decision[status][0]);
+    button.setAttribute('aria-pressed', String(i === selected));
+    button.append(label);
+    button.onclick = () => {
+      selected = i;
+      render();
+      el.querySelector('[aria-pressed=true]').focus();
+    };
+    el.append(button);
+  }
+}
 function update() {
   epoch++;
   advice = undefined;
   $('answer').replaceChildren();
   $('ask').disabled = false;
   $('origin').textContent = kind();
+  renderQueue();
+  renderPoints();
+  renderBurn();
   const e = evidence(),
-    status = priority(e);
+    status = assessment(cases[selected]);
+  $('ask').disabled = status === 'conflict';
+  $('manualAI').hidden = status === 'conflict';
+  if (status === 'conflict') $('answer').textContent = t('conflict');
   $('prompt').value = [
     'Act as a read-only SRE. Reply in ' +
       (language === 'vi' ? 'Vietnamese' : 'English') +
@@ -342,8 +524,8 @@ function update() {
     : status === 'investigate'
       ? '?'
       : '!';
-  $('priority').textContent = lang(decision[status][0]);
-  $('why').textContent = lang(decision[status][1]);
+  $('priority').textContent = status === 'conflict' ? t(status) : lang(decision[status][0]);
+  $('why').textContent = status === 'conflict' ? t('breach') : lang(decision[status][1]);
   const checks = $('checks');
   checks.replaceChildren();
   block(checks, t('issueCheck'), lang(comparisons[e.issue]));
@@ -353,13 +535,14 @@ function update() {
 }
 function render() {
   document.documentElement.lang = language;
+  setCounts();
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
   for (const code of ['vi', 'en']) $(code).setAttribute('aria-pressed', String(code === language));
   options(
     $('example'),
-    [0, 1, 2, 3],
+    [0, 1, 2, 3, 4],
     example,
-    ['manual', 'scenario1', 'scenario2', 'scenario3'].map(t),
+    ['manual', 'scenario1', 'scenario2', 'scenario3', 'scenario4'].map(t),
   );
   $('caseBox').hidden = !cases[selected].notifications;
   options(
@@ -380,14 +563,16 @@ function render() {
     s.disabled = Boolean(cases[selected].notifications) && ['state', 'issue'].includes(key);
     s.onchange = () => {
       cases[selected][key] = s.value;
-      example = 0;
-      $('example').value = '0';
+      if (example !== 4) {
+        example = 0;
+        $('example').value = '0';
+      }
       update();
     };
     $('fields').append(label, s);
   }
   const off = cfg.provider === 'off';
-  $('mode').textContent = t(off ? 'off' : 'enabled');
+  $('mode').textContent = t(off ? 'off' : cfg.guided ? 'guided' : 'enabled');
   $('provider').textContent = off ? t('closed') : cfg.provider + ' · ' + cfg.model;
   $('ask').hidden = off;
   $('setup').hidden = !off;
@@ -397,7 +582,11 @@ function render() {
 function choose(n) {
   selected = 0;
   example = n;
-  cases = [normalize(n ? samples[n - 1] : { issue: 'ManualReview' })];
+  cases =
+    n === 4
+      ? samples.map((e) => ({ ...normalize(e), demo: true }))
+      : [{ ...normalize(n ? samples[n - 1] : { issue: 'ManualReview' }), demo: Boolean(n) }];
+  if (n === 4) selected = triageOrder(cases)[0];
   render();
 }
 for (const code of ['vi', 'en'])
@@ -426,7 +615,7 @@ $('load').onclick = () => {
     return;
   }
   example = 0;
-  selected = 0;
+  selected = triageOrder(cases)[0];
   $('json').value = '';
   $('importBox').close();
   render();
@@ -472,10 +661,19 @@ function note() {
   for (const [key, value] of Object.entries(evidence()))
     if (key !== 'language') lines.push('- ' + t(key) + ' — ' + t(value));
   lines.push('', '## ' + $('priority').textContent, $('why').textContent);
+  if (cases[selected].counts) lines.push('', '## ' + t('slo'), burnText(cases[selected]));
   for (const entry of $('checks').children)
     lines.push('', '### ' + entry.firstChild.textContent, entry.lastChild.textContent);
+  const points = timeline(cases[selected]);
+  if (points.length)
+    lines.push(
+      '',
+      '## ' + t('timeline'),
+      t('reportHint'),
+      ...points.map(([a, b]) => '- ' + a + ' — ' + b),
+    );
   if (advice) {
-    lines.push('', '## ' + t('advisor'), t('enabled'));
+    lines.push('', '## ' + t('advisor'), t(cfg.guided ? 'guided' : 'enabled'));
     for (const k of ['hypothesis', 'alternative', 'discriminator'])
       lines.push('', '### ' + t(k), advice[k].replace(/[\[\]()*_#~!|]/g, ' '));
   }
@@ -504,12 +702,35 @@ $('copyPrompt').onclick = async () => {
     $('copyPrompt').textContent = t('copyPrompt');
   }, 2000);
 };
-$('export').onclick = () => {
-  const url = URL.createObjectURL(new Blob([note()], { type: 'text/markdown;charset=utf-8' }));
+function download(text, filename) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
   const a = document.createElement('a');
-  a.download = 'TLab-' + evidence().issue + '-' + (selected + 1) + '.md';
+  a.download = filename;
   a.href = url;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+$('export').onclick = () =>
+  download(
+    note(),
+    'TLab-' + evidence().issue + '-' + (cases[selected].firstIndex ?? selected + 1) + '.md',
+  );
+$('handoff').onclick = () => {
+  const lines = ['# TLab Monitor · ' + t('queue'), '', t('shiftNote'), t('reportHint')];
+  for (const i of triageOrder(cases)) {
+    const item = cases[i],
+      e = normalize(item),
+      [title, why] =
+        assessment(item) === 'conflict' ? [words.conflict, words.breach] : decision[priority(e)];
+    lines.push('', '## ' + kind(i) + ' · ' + e.issue + ' — ' + lang(title), lang(why), '');
+    for (const [key, value] of Object.entries(e))
+      if (!['issue', 'language'].includes(key)) lines.push('- ' + t(key) + ' — ' + t(value));
+    lines.push('', lang(comparisons[e.issue]));
+    if (item.counts) lines.push('', burnText(item));
+    if (e.detail !== 'unknown') lines.push(lang(comparisons[e.detail]));
+    for (const [a, b] of timeline(item)) lines.push('- ' + a + ' — ' + b);
+  }
+  lines.push('', '## ' + t('verify'), lang(restore), '');
+  download(lines.join('\n'), 'TLab-shift-' + new Date().toISOString().slice(0, 10) + '.md');
 };
 render();

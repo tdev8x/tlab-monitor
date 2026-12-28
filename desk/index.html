@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -15,7 +15,8 @@
         ><span class="sub">Incident Desk</span>
         <span class="privacy"><i></i><span data-t="private"></span></span>
         <nav aria-label="Language">
-          <button id="vi" type="button">VI</button><button id="en" type="button">EN</button>
+          <button id="en" type="button" aria-pressed="true">EN</button
+          ><button id="vi" type="button" aria-pressed="false">VI</button>
         </nav>
       </div>
     </header>
@@ -29,6 +30,13 @@
           <span aria-hidden="true">↓</span> <span data-t="import"></span>
         </button>
       </div>
+      <section class="card queue" id="queue" hidden>
+        <div class="row">
+          <h2 id="queueTitle"></h2>
+          <button class="secondary" id="handoff" data-t="shift"></button>
+        </div>
+        <div id="queueRows"></div>
+      </section>
       <div class="layout">
         <section class="card input">
           <div class="row">
@@ -45,6 +53,35 @@
           </div>
           <div id="fields"></div>
           <p class="hint" data-t="hint"></p>
+          <details id="slo">
+            <summary data-t="slo"></summary>
+            <p data-t="sloHint"></p>
+            <div class="pair">
+              <label
+                ><span data-t="goal"></span><input id="goal" inputmode="decimal" maxlength="13"
+              /></label>
+              <label
+                ><span data-t="limit"></span><input id="limit" inputmode="decimal" maxlength="13"
+              /></label>
+              <label
+                ><span data-t="total1"></span><input id="total1" inputmode="numeric" maxlength="15"
+              /></label>
+              <label
+                ><span data-t="bad1"></span><input id="bad1" inputmode="numeric" maxlength="15"
+              /></label>
+              <label
+                ><span data-t="total5"></span><input id="total5" inputmode="numeric" maxlength="15"
+              /></label>
+              <label
+                ><span data-t="bad5"></span><input id="bad5" inputmode="numeric" maxlength="15"
+              /></label>
+            </div>
+            <output id="burn" aria-live="polite"></output>
+            <div class="row">
+              <button id="fill" class="text" data-t="fill"></button
+              ><button id="clear" class="text" data-t="clear"></button>
+            </div>
+          </details>
         </section>
         <div class="stack">
           <section class="card report">
@@ -62,6 +99,14 @@
               </div>
             </div>
             <div id="checks"></div>
+            <div class="progress">
+              <div class="row">
+                <b data-t="timeline"></b>
+                <button id="record" class="text" data-t="record"></button>
+              </div>
+              <p id="recordStatus" role="status"></p>
+              <ol id="points"></ol>
+            </div>
             <div class="row actions">
               <button class="secondary" id="copy" data-t="copy"></button
               ><button class="text" id="export" data-t="export"></button>

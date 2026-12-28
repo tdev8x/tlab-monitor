@@ -2,7 +2,7 @@
 
 ## Summary
 
-Turn a sanitized alert group or incident timeline into a concise on-call handoff with evidence, competing explanations and recovery checks.
+Decide what to escalate, what to check next and whether a service has recovered. Paste a sanitized alert or timeline and get a handoff your next on-call engineer can use.
 
 ## What it does
 
@@ -10,6 +10,8 @@ Turn a sanitized alert group or incident timeline into a concise on-call handoff
 - Compare scrape health, probe results and actual service impact to identify the next useful check.
 - Draft a handoff or postmortem that separates confirmed facts from unanswered questions.
 - Evaluate whether the available evidence supports incident closure.
+- Compare two SLO windows using eligible request counts and your own threshold.
+- Flag a mismatch between a healthy probe and an unexpected service identity before anyone signs in.
 
 ## Who it helps
 
@@ -39,6 +41,14 @@ Compare the most recent raw probe samples with scrape health for the same target
 
 Check order success and latency for the affected route during the gap. Escalate immediately if transactions are failing. Record the interval as unobserved unless independent evidence establishes impact. Confirm recovery with fresh successful probes and healthy transactions throughout your normal observation window. Verify alert delivery separately if it was affected.
 
+## When a quiet alert still needs attention
+
+A team has a 99.9% success target. Their rule requires both windows to exceed 14.4×. The past hour has 216 failed requests out of 15,000. The last five minutes have 30 out of 1,000. Customers report widespread checkout failures.
+
+**Example handoff**
+
+Escalate the checkout failures now. The five-minute burn rate is 30×. The hour is exactly 14.4×, so the paired rule does not fire under a strict greater-than comparison. Check which routes are failing and whether the API-wide rate masks a concentrated checkout outage. The monthly budget remaining is unknown.
+
 ## Compatibility and limits
 
 Requires a compatible agent and sanitized text. No external account, API key, file access, installed service or paid tool call is required by the skill. Your agent's own terms apply. The skill cannot query infrastructure, execute changes, verify live recovery or guarantee a root cause. Have an operator review the guidance before acting.
@@ -49,4 +59,4 @@ Requires a compatible agent and sanitized text. No external account, API key, fi
 
 **Does the skill support custom alerts?** Include the expression, timing and relevant deployment context. The agent will identify which conclusions are still uncertain.
 
-**Can it work in Vietnamese?** The skill asks your agent to reply in your language. Language quality depends on the agent.
+**Which languages are supported?** English is the default. Request Vietnamese or another language supported by your agent. Language quality depends on the agent.

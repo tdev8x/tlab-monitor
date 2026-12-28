@@ -1,4 +1,5 @@
 import { isIPv4 } from 'node:net';
+import { guided } from './guided.mjs';
 import { normalize, priority } from './evidence.mjs';
 
 const properties = {
@@ -55,6 +56,7 @@ export function providerOf(cfg) {
   if (!['off', 'openrouter', 'ollama', 'openwebui'].includes(provider))
     throw Error('Unknown AI provider');
   if (provider === 'off') return provider;
+  if (cfg.compact && provider === 'openrouter') throw Error('Guided mode requires Ollama');
   if (typeof cfg.model !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,149}$/.test(cfg.model))
     throw Error('Set TLAB_MODEL');
   if (provider === 'openrouter' && !cfg.aiKey) throw Error('Set TLAB_AI_KEY');
@@ -132,16 +134,17 @@ export function advisor(cfg, send = fetch) {
     times.push(now);
     pending++;
     try {
+      const guide = cfg.compact ? guided(evidence) : null;
       const messages = [
-        { role: 'system', content: instruction },
+        { role: 'system', content: guide?.prompt ?? instruction },
         { role: 'user', content: JSON.stringify({ ...evidence, priority: priority(evidence) }) },
       ];
       const body = { model: cfg.model, messages, stream: false };
       const headers = { 'Content-Type': 'application/json' };
       if (local) {
         if (gateway) headers.Authorization = 'Bearer ' + gatewayKey;
-        body.format = schema;
-        body.options = { temperature: 0, num_predict: 500 };
+        body.format = guide?.schema ?? schema;
+        body.options = { temperature: 0, num_predict: guide ? 48 : 500 };
       } else {
         headers.Authorization = 'Bearer ' + cfg.aiKey;
         body.max_tokens = 500;
@@ -166,6 +169,7 @@ export function advisor(cfg, send = fetch) {
       const data = await readResponse(res);
       if (local && (data.done !== true || data.done_reason === 'length')) throw Error('Incomplete');
       if (!local && data.choices?.[0]?.finish_reason !== 'stop') throw Error('Incomplete');
+      if (guide) return guide.read(data.message?.content);
       return validate(local ? data.message?.content : data.choices[0].message?.content);
     } finally {
       pending--;
