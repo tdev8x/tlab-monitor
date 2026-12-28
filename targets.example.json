@@ -1,0 +1,15 @@
+{
+  "metabase": {
+    "type": "docker",
+    "name": "metabase",
+    "alerts": ["HttpServiceDown"],
+    "auto": false
+  },
+  "demo-guest": {
+    "type": "qemu",
+    "node": "pve",
+    "vmid": 101,
+    "alerts": ["HostDown"],
+    "auto": false
+  }
+}

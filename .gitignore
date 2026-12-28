@@ -11,3 +11,9 @@
 *.log
 .DS_Store
 Thumbs.db
+.env.*
+!.env.example
+/targets.json
+/secrets/
+/controller/node_modules/
+__pycache__/

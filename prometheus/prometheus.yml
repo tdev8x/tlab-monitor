@@ -8,16 +8,21 @@ alerting:
         - targets: ['tlab-alertmanager:9093']
 
 rule_files:
-  - "rules/*.yml" 
+  - "rules/*.yml"
 
 scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # External jobs start empty. Replace [] with your own endpoints.
   # === 1. GIÁM SÁT MÁY CHỦ VẬT LÝ / VM / LXC ===
   - job_name: 'node-exporter'
     static_configs:
       # Ví dụ mẫu: Người dùng thay thế IP bên dưới bằng IP máy chủ của họ
-      - targets: ['<SERVER_IP>:9100']
+      - targets: [] # ['host.example:9100']
         labels: { alias: '🖥️ Proxmox Host', container: 'pve' }
-      - targets: ['<APP_SERVER_IP>:9100']
+      - targets: [] # ['app.example:9100']
         labels: { alias: '📦 App Host', container: 'docker-core' }
 
   # === 2. KIỂM TRA UPTIME DỊCH VỤ WEB (HTTP) ===
@@ -26,10 +31,10 @@ scrape_configs:
     params:
       module: [http_2xx]
     static_configs:
-      - targets: ['http://<APP_SERVER_IP>:5678']
+      - targets: [] # ['http://tlab-engine:5678']
         labels: { alias: '🤖 n8n Workflow', container: 'n8n' }
-      - targets: ['http://<APP_SERVER_IP>:3000']
-        labels: { alias: '📊 Metabase BI', container: 'metabase' } 
+      - targets: [] # ['http://app.example:3000']
+        labels: { alias: '📊 Metabase BI', container: 'metabase' }
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
@@ -44,7 +49,7 @@ scrape_configs:
     params:
       module: [tcp_connect]
     static_configs:
-      - targets: ['<APP_SERVER_IP>:5432']
+      - targets: [] # ['app.example:5432']
         labels: { alias: '🗄️ PostgreSQL Database', container: 'postgres' }
     relabel_configs:
       - source_labels: [__address__]
@@ -58,5 +63,5 @@ scrape_configs:
   - job_name: cadvisor
     scrape_interval: 15s
     static_configs:
-      - targets: ['<APP_SERVER_IP>:8080']
+      - targets: [] # ['app.example:8080']
         labels: { alias: 'docker-core', container: 'docker-core' }

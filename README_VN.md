@@ -1,63 +1,61 @@
-# 🦖 TLab Monitor (Homelab Auto-Healing System)
+# TLab Monitor
 
-**TLab Monitor** là một hệ thống giám sát và tự phục hồi hạ tầng tự động, ứng dụng Trí tuệ Nhân tạo (Agentic AI) được thiết kế đặc biệt cho các hệ thống máy chủ tự lưu trữ (self-hosted) và môi trường Homelab, chạy trên nền tảng **n8n**.
+[English](README.md) · [Skill phân tích cảnh báo](marketplace/tlab-monitor-triage/SKILL.md) · [Mô tả dự kiến trên chợ](marketplace/LISTING.md)
 
-Hệ thống có khả năng nhận diện cảnh báo từ Prometheus, tự động khám phá tài nguyên (Proxmox/Docker), truy vấn "trí nhớ" RAG để tìm giải pháp tức thời, hoặc nhường quyền cho AI (LLM) suy luận và tự động bắn lệnh cứu hộ với cơ chế chống Crash Loop an toàn tuyệt đối.
+TLab Monitor nhận cảnh báo Prometheus qua n8n và lưu quyết định vào PostgreSQL. Bộ điều khiển nội bộ có thể khởi động lại container Docker hoặc bật máy khách Proxmox đang tắt. **Bản xem trước mặc định chỉ mô phỏng và chưa cấp quyền cho tài nguyên nào.** Skill riêng chỉ phân tích văn bản người dùng cung cấp.
 
-## 🚀 Các Tính Năng Cốt Lõi
-* **Zero-Token RAG Bypass:** Tự động truy xuất bài học khắc phục sự cố thành công trong quá khứ để tự sửa lỗi (0ms delay, không tốn token AI).
-* **Multi-Executor:** Tự động nhận diện `asset_type` và điều hướng lệnh chuẩn xác qua Proxmox API (QEMU/LXC) hoặc Docker Engine API.
-* **Smart Guardrails:** Cơ chế Circuit Breaker chặn đứng thảm họa Crash Loop (Khóa tự động nếu ứng dụng sập > 1 lần / 10 phút).
-* **Human-in-the-Loop:** Tích hợp Ntfy Push Notification kèm các nút tương tác để kỹ sư duyệt lệnh rủi ro cao ngay trên điện thoại.
+## Chạy thử trên máy cá nhân
 
-## 🏗️ Kiến Trúc Hệ Thống
-* **Automation Engine:** n8n
-* **Database & AI Memory:** PostgreSQL (Lưu Audit Log & RAG Memory)
-* **Observability:** Prometheus, Alertmanager, cAdvisor
-* **AI Model Gateway:** OpenRouter (`ling-3.0-flash` hoặc các model tương đương)
-* **Compute Targets:** Docker, Proxmox VE (QEMU/LXC)
+Cần Node.js 22+ và Docker Compose v2+. Dùng thư mục riêng trên máy tin cậy. Chỉ mở giao diện và webhook trên máy cục bộ. Nếu cần truy cập từ xa, dùng đường hầm có xác thực. Nếu đã có hệ thống cũ, xem phần nâng cấp trước.
 
-<a name="cai-dat"></a>
-## 🛠️ Cài đặt nhanh
+1. Chạy `node setup.mjs` để tạo các tệp còn thiếu. Bảo vệ `.env`, `targets.json`, thư mục `secrets/` và các bản sao lưu. Trên Windows, giới hạn quyền truy cập cho tài khoản của bạn. Trên Linux, giữ quyền 0700 cho thư mục chứa khóa và bảo đảm từng tệp được container tương ứng đọc được.
+2. Để thử, ghi `{"preview":{"type":"docker","name":"preview","alerts":["ContainerDown"],"auto":false}}` vào `targets.json`. Giữ `TLAB_LIVE=false` và để trống các tích hợp.
+3. Chạy `docker compose config --quiet` rồi `docker compose up -d --build`. PostgreSQL tự khởi tạo khi ổ dữ liệu trống. Mở [n8n](http://127.0.0.1:5678) và tạo tài khoản quản trị.
+4. Tạo ba thông tin xác thực **Header Auth** trong n8n, lần lượt cho `ingest`, `approve` và `read`. Đặt tên header là `Authorization`. Giá trị gồm `Bearer ` kèm nội dung tệp tương ứng trong `secrets/`. Khóa `db_app` chỉ dành cho bộ điều khiển và PostgreSQL.
+5. Nhập bốn [workflow](n8n-workflows). Gán đúng khóa cho **cả hai nút trong mỗi cặp** theo tên nút. Kiểm tra xác thực webhook trước khi kích hoạt. Giới hạn người có quyền sửa workflow và giữ chế độ tắt lưu dữ liệu thực thi.
+6. Chạy `node smoke.mjs` trên bản thử mới. Lệnh tạo dữ liệu mẫu, kiểm tra sáu đường dẫn và xác nhận quyết định chỉ dùng được một lần. Chờ mười phút trước khi thử lại. Bỏ mục preview và tạo lại container điều khiển sau khi thử.
 
-[English guide](README.md#quick-start)
+## Webhook
 
-### 1. Chuẩn bị cấu hình
+Gửi JSON cho POST. Trước khi duyệt, đối chiếu tài nguyên, sự cố, hành động và chế độ với cấu hình trên máy. Bất kỳ ai giữ khóa approve đều có thể duyệt yêu cầu đang chờ.
 
-Trên máy chủ đã cài Git và Docker Compose, chạy các lệnh sau.
+| OC | HTTP | /webhook/ | Key | JSON or query |
+| --- | --- | --- | --- | --- |
+| 1 | POST | tlab-propose | ingest | `{"target":"preview","issue":"ContainerDown"}` |
+| 2 | POST | tlab-decision | approve | `{"id":"<uuid>","decision":"approve"}` / `reject` |
+| 3 | POST | prometheus-alerts | ingest | `{"alerts":[{"status":"firing","labels":{"alertname":"HttpServiceDown","container":"metabase"}}]}` |
+| 4 | POST | tlab-save-metrics | ingest | `{"metrics":{"preview":{"cpu":10,"memory":25}}}` |
+| 4 | GET | tlab-get-history | read | 24 h · 50 |
+| 4 | GET | tlab-get-memory | read | `?target=preview` · 10 |
 
-```bash
-git clone https://github.com/tdev8x/tlab-monitor.git
-cd tlab-monitor
-cp .env.example .env
+Mã yêu cầu có hiệu lực mười phút và dùng một lần. Hệ thống chỉ ghi nhận cảnh báo tài nguyên hoặc mục chưa ánh xạ. Khi một thao tác đang chạy, hệ thống chặn yêu cầu mới cho cùng mục tiêu. Nếu bị gián đoạn, kiểm tra máy thật và nhật ký trước khi xử lý thủ công. Kết quả xác minh thất bại vẫn có thể xảy ra sau khi lệnh đã chạy.
+
+## Kết nối homelab
+
+- Điền địa chỉ exporter và nhãn `container` riêng cho từng tài nguyên trong [Prometheus](prometheus/prometheus.yml). Mặc định chỉ giám sát chính Prometheus. Tự cung cấp Node Exporter, cAdvisor và Blackbox Exporter khi cần. Sửa cả hai địa chỉ Blackbox. Kiểm tra [danh sách đích](http://127.0.0.1:9090/targets) và [Alertmanager](http://127.0.0.1:9093).
+- Tham khảo [targets.example.json](targets.example.json). Mỗi tài nguyên chỉ nên có một ánh xạ. Tạo lại container điều khiển sau khi sửa. Chỉ bật `TLAB_LIVE=true` sau khi thử trong môi trường cách ly. Với HTTP, TCP và HostDown, hệ thống kiểm tra một tín hiệu Prometheus duy nhất còn mới trước và sau thao tác. HostDown có thể do lỗi exporter.
+- Proxmox cần `PVE_ORIGIN` dạng `https://pve.example:8006` không có dấu gạch chéo cuối và `PVE_TOKEN` dạng `user@realm!id=secret`. Cấu hình chứng chỉ tin cậy và giới hạn token ở quyền xem trạng thái và bật máy khách cần quản lý.
+- Trên Linux, để dùng Docker, khai báo `DOCKER_GID` bằng mã nhóm của socket rồi chạy `docker compose -f docker-compose.yml -f compose.docker.yml up -d --build`. **Quyền truy cập socket cho phép điều khiển máy chủ.** ContainerDown luôn cần người duyệt và chỉ kiểm tra trạng thái chạy cùng tình trạng sức khỏe nếu có.
+- Khi đặt `auto:true` cho từng tài nguyên, cảnh báo đang diễn ra có thể dùng lại quyết định trùng khớp đã xác minh sau thời gian chờ. Sau lỗi hoặc từ chối phải duyệt lại. Dữ liệu cũ và mô phỏng không cấp quyền chạy thật. Nên giữ chế độ duyệt thủ công cho dịch vụ quan trọng.
+- Có thể dùng `NTFY_URL` (chủ đề HTTPS riêng tư) và `NTFY_TOKEN` để gửi thông tin sự cố, gồm tên mục tiêu và mã yêu cầu. `TLAB_AI_KEY` và `TLAB_MODEL` cho phép gửi loại cảnh báo đến OpenRouter khi chưa có kinh nghiệm phù hợp. Gợi ý chỉ xuất hiện trong phản hồi. Các tích hợp có thể truyền dữ liệu và phát sinh phí ngay cả khi mô phỏng.
+
+## Nâng cấp từ v1.1
+
+Sao lưu PostgreSQL, dữ liệu n8n và cấu hình. Giữ tên dự án Compose, thông tin kết nối và ổ dữ liệu. Vô hiệu hóa workflow cũ, dừng hệ thống cũ và gỡ proxy Docker cũ. Đổi token từng bị lộ. Kiểm tra phiên bản n8n tương thích trước khi nâng cấp. Chạy `node setup.mjs`, đối chiếu với [.env.example](.env.example) và giữ chế độ mô phỏng.
+
+**Chỉ dùng cho cơ sở dữ liệu cũ đã khởi tạo.** Sau lệnh đầu tiên, đợi PostgreSQL sẵn sàng. Chạy lần lượt 002 và 003 một lần. Nếu tài khoản tlab_controller đã tồn tại, dừng để kiểm tra chủ sở hữu.
+
+```sh
+docker compose up -d tlab-db
+docker compose exec -T tlab-db sh -ec 'for file in /docker-entrypoint-initdb.d/0[23]-*.sql; do psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f "$file"; done'
+docker compose up -d --build
 ```
 
-Mở `.env`, đặt mật khẩu cơ sở dữ liệu và điền thông tin xác thực cho các dịch vụ bạn dùng. Giữ kín tệp này.
+Nhập lại workflow và gán khóa theo hướng dẫn trên. Cập nhật ứng dụng gọi webhook vì bản mới yêu cầu ánh xạ rõ ràng và duyệt qua POST có xác thực. Nếu phải khôi phục, dùng bộ sao lưu đồng nhất và giữ các đường dẫn công khai cũ ở trạng thái tắt.
 
-Trước khi chạy Compose, mở [prometheus/prometheus.yml](prometheus/prometheus.yml). Thay `<SERVER_IP>` và `<APP_SERVER_IP>` bằng địa chỉ mà container Prometheus truy cập được. Xóa các mục tiêu mẫu bạn không cần giám sát.
+## Kiểm thử
 
-Cấu hình mẫu dùng Node Exporter ở cổng `9100`, cAdvisor ở cổng `8080` và Blackbox Exporter tại `blackbox-exporter:9115`. Compose không khởi chạy ba dịch vụ này. Nếu Blackbox Exporter dùng địa chỉ khác, hãy sửa `replacement` trong cả hai mục `blackbox` và `blackbox-tcp`.
-
-### 2. Khởi động các dịch vụ
-
-```bash
-docker compose up -d
-docker compose ps
-```
-
-Khi khởi động lần đầu với vùng lưu trữ PostgreSQL trống, container cơ sở dữ liệu tự chạy [init.sql](database/init.sql).
-
-### 3. Kết nối n8n và nhập quy trình
-
-1. Trong mạng nội bộ, mở `http://<IP_MÁY_CHỦ>:5678` và tạo tài khoản quản trị n8n.
-2. Trong n8n, tạo kết nối PostgreSQL tên `PostgreSQL Homelab`. Với cơ sở dữ liệu đi kèm, dùng máy chủ `tlab-db`, cổng `5432` và các giá trị `DB_NAME`, `DB_USER`, `DB_PASSWORD` trong `.env`.
-3. Nhập lần lượt [OC-1](n8n-workflows/OC-1.json), [OC-2](n8n-workflows/OC-2.json), [OC-3](n8n-workflows/OC-3.json) và [OC-4](n8n-workflows/OC-4.json). Kiểm tra thông tin xác thực và máy chủ đích của từng quy trình trước khi kích hoạt.
-
-## 📚 Tài liệu kỹ thuật
-
-Mở tệp HTML trong thư mục dự án trên máy bằng trình duyệt.
-
-[Tiếng Việt](docs/TLabMonitor_VN.html) · [English](docs/TLabMonitor_EN.html)
+Chạy `cd controller`, `npm ci --ignore-scripts` rồi `npm test`. Bộ kiểm thử dùng PostgreSQL nhúng và dịch vụ giả lập. Kiểm tra toàn bộ sáu webhook cần chạy hệ thống thử ở trên.
 
 ## 📜 Giấy phép
 
