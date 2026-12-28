@@ -1,0 +1,44 @@
+name: TLab CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: TLab validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Validate workflows and Compose without starting services
+        env:
+          DB_PASSWORD: ci-placeholder
+          DOCKER_GID: '999'
+        run: |
+          node -e "for (let i = 1; i <= 4; i++) JSON.parse(require('fs').readFileSync('n8n-workflows/OC-' + i + '.json', 'utf8'))"
+          docker compose --env-file .env.example config --quiet
+          if test -f compose.docker.yml; then
+            docker compose --env-file .env.example -f docker-compose.yml -f compose.docker.yml config --quiet
+          fi
+      - name: Run controller tests when the controller is present
+        run: |
+          if test -d controller; then
+            cd controller
+            npm ci --ignore-scripts --no-audit --no-fund
+            npm test
+          elif test -f setup.mjs || test -f database/002_approval.sql; then
+            echo "Controller directory missing" >&2
+            exit 1
+          fi
