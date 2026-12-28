@@ -18,6 +18,24 @@ OC-1 accepts an optional `evidence` object. These observations never establish e
 
 See [the exact categories and priority calculation](../controller/evidence.mjs). Both interfaces limit model requests to six starts per minute and two simultaneous requests per process. This limit does not replace an account spending cap. The desk and controller have independent environments. OpenRouter requests ask for [structured output](https://openrouter.ai/docs/guides/features/structured-outputs) and [ZDR provider routing](https://openrouter.ai/docs/guides/privacy/provider-logging). Read provider terms before sending any company information. The desktop adapter also supports [Ollama structured outputs](https://docs.ollama.com/capabilities/structured-outputs) on loopback.
 
+## Recovery contract
+
+Live decisions can take longer than the webhook timeout. The controller claims the plan once in PostgreSQL and returns `running`. Consult the history using the same ID. A running target stays locked after interruption. Reconcile the actual machine and the audit trail before authorizing another attempt. A failed verification does not mean the action never ran.
+
+For HostDown, HttpServiceDown and TcpServiceDown, the controller needs an unambiguous failing signal. Never map one label to multiple resources. The interval and sampling requirements are operator policy. Set `intervalSeconds` (5–120, default 15) to match the scrape and recording cadence, and `recoverySamples` (3–30, default 3) to suit the deployment. The controller waits (samples + 0.5) × interval seconds after the runtime check. It requires distinct, healthy raw measurements with the same identity, no observed failures, gaps at most 1.5 intervals and a span of at least (samples − 1.25) intervals. The latest sample must be current and there must be no matching pending or firing ALERTS series. Synchronize clocks and verify rule loading independently. This is an operational check, not an SLA calculation.
+
+For automatic reuse or explicit `serviceSli: true`, expose one series named `tlab_service_sli_ok` with the same container label. Derive it independently from representative user transactions over your service's recovery window. Emit 0 on a verified breach, 1 on healthy service and **no sample** when the traffic or measurement is insufficient. Never substitute the original probe or a constant. Configure this separately. The repository cannot infer your traffic, minimum sample size or SLO. Both signals must be failing before intervention and healthy throughout the observed recovery samples. The controller will not start a live recovery with an unavailable required SLI.
+
+| History result | Operator interpretation | Reusable |
+| --- | --- | --- |
+| precheck_failed | Required evidence was absent, ambiguous, outdated or did not justify the action | No |
+| unconfirmed | Intervention attempted or outcome uncertain. Investigate before retrying | No |
+| runtime_ready | Container process and available health check passed | No |
+| signal_recovered | The original metric recovered, no independent SLI was required | No |
+| verified | Both the original signal and independent configured SLI met the verification policy | Only for an identical enabled plan |
+
+Reimport the four workflows on upgrade, bind both nodes in each pair and verify their production URLs. Plans without verification policy version 2 cannot authorize reuse. The memory response omits legacy entries and the old constant confidence field. Operator review of impact, duration, alert delivery and ownership remains necessary before closing an incident.
+
 ## Decision sources
 
 - [Bundled rules](../prometheus/host_alerts.yml) and [receiver](../prometheus/alertmanager.yml) define this deployment's examples. An operator's actual rules take precedence.

@@ -59,7 +59,19 @@ test('group by identity and cycle and discard identifiers and instructions', () 
 test('service impact takes priority even on a resolved alert, gaps cannot close', () => {
   assert.equal(priority(input), 'investigate');
   assert.equal(priority({ ...input, independent: 'failed' }), 'urgent');
-  const closed = { ...input, impact: 'passing', state: 'resolved', sample: 'healthy' };
+  const closed = {
+    ...input,
+    impact: 'passing',
+    state: 'resolved',
+    rule: 'inactive',
+    sample: 'healthy',
+  };
+  assert.equal(priority({ ...closed, rule: 'firing' }), 'signal');
+  assert.equal(priority({ ...closed, rule: 'unknown' }), 'signal');
+  assert.equal(priority({ ...closed, sample: 'single' }), 'single');
+  assert.equal(priority({ ...closed, sample: 'ambiguous' }), 'ambiguous');
+  assert.equal(priority({ ...closed, sample: 'ambiguous', impact: 'outage' }), 'impact');
+  assert.equal(priority({ ...closed, state: 'firing' }), 'review');
   assert.equal(priority(closed), 'review');
   assert.equal(priority({ ...closed, sample: 'gap' }), 'gap');
   assert.equal(priority({ ...closed, impact: 'outage' }), 'impact');

@@ -18,7 +18,8 @@
         "responseMode": "lastNode",
         "responseData": "firstEntryJson",
         "options": {}
-      }
+      },
+      "webhookId": "66e925e1-d0ff-41c4-8531-c5e2e64d59ef"
     },
     {
       "name": "Submit decision (approve)",

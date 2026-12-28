@@ -43,9 +43,9 @@ if not manifest.startswith("---\nname: tlab-monitor-triage\ndescription: "):
 if any(f"({ref})" not in manifest for ref in refs):
     raise ValueError("Missing skill reference")
 
-pack("TLab-Monitor-Agensi-RC1.zip", SKILL,
+pack("TLab-Monitor-Agensi-RC2.zip", SKILL,
      {name: name for name in ["SKILL.md", *refs]})
 desk = ["desk/index.html", "desk/desk.css", "desk/app.mjs", "desk/tdev.png",
         "desk/server.mjs", "controller/evidence.mjs", "controller/advisory.mjs"]
-pack("TLab-Incident-Desk-RC1.zip", ROOT,
+pack("TLab-Incident-Desk-RC2.zip", ROOT,
      {"desk/README.md": "README.md", **{name: name for name in desk}})

@@ -19,4 +19,8 @@
 
 ## Notifications and closure
 
+Check any claim about grouping against the actual route. If alertname is a grouping key, different alert names would normally be delivered in separate groups. Ask whether the route differs, a downstream system rebundled messages, or the paste combines several notifications. Never infer shared causation from this mismatch.
+
+If the source is still firing without a page, compare group wait, inhibition, silences and receiver delivery. Escalate a delivery gap to the monitoring owner. A rule may stay firing under keep_firing_for after its expression clears. One good probe only describes one path at one point. If raw evidence and controller status disagree, keep the discrepancy explicit.
+
 Group labels pick delivery batches. They do not establish root cause. TLab groups by alert name, instance and container. Delivery can also be delayed, inhibited, silenced or retried. Distinguish missing mail from a missing rule instance, and both from a missing time series. If the incident only concerns monitoring coverage, explicitly close that narrower scope once collection and alert delivery are verified. For business impact, verify the affected transaction and relevant error or latency indicators over the stated window. Track unresolved observability work separately.

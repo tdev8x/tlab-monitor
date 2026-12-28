@@ -3,6 +3,9 @@
     "type": "docker",
     "name": "metabase",
     "alerts": ["HttpServiceDown"],
+    "intervalSeconds": 15,
+    "recoverySamples": 3,
+    "serviceSli": false,
     "auto": false
   },
   "demo-guest": {

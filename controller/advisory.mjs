@@ -23,7 +23,8 @@ const schema = {
 
 const instruction = `You help an on-call SRE interpret sanitized categorical evidence. The operator retains all decisions.
 Write in the requested language (vi = Vietnamese, en = English). Under 45 words per field.
-State denotes the last alert notice. Sample denotes fresh observations of the original signal or a telemetry gap.
+State denotes the last notice. Rule is current alert state, distinct from a notification.
+Sample refers to the original measurement. Single is just one positive point. Ambiguous means multiple matching series. Neither confirms sustained health.
 Independent denotes a separate check of this service. Impact describes real user transactions.
 Unknown means no evidence. Detail is a reported clue, not a proven cause. Use only supplied facts.
 HostDown concerns an exporter scrape. A probe failure concerns only its tested path. Missing telemetry is not recovery.

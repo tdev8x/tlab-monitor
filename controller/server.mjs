@@ -10,6 +10,7 @@ const keys = Object.fromEntries(
   ['ingest', 'approve', 'read'].map((k) => [k, read('/run/secrets/' + k)]),
 );
 const cfg = {
+  background: true,
   live: env.TLAB_LIVE === 'true',
   targets: JSON.parse(read('/app/targets.json')),
   pveOrigin: env.PVE_ORIGIN,

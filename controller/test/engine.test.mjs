@@ -15,6 +15,56 @@ before(async () => {
 });
 after(() => sql.close());
 const issue = 'HttpServiceDown';
+test('deferred live verification locks a target and does not learn from transient health', async () => {
+  let finish, complete;
+  const gate = new Promise((resolve) => {
+    finish = resolve;
+  });
+  const done = new Promise((resolve) => {
+    complete = resolve;
+  });
+  const target = 'background';
+  const config = {
+    live: true,
+    background: true,
+    targets: { [target]: { type: 'docker', name: target, alerts: [issue], auto: true } },
+  };
+  const run = engine(db, config, {
+    advise: async () => {},
+    execute: () => gate,
+    notify: async (event) => {
+      if (event.status === 'unconfirmed') complete();
+    },
+  });
+  const { id } = await run('propose', { target, issue });
+  assert.equal((await run('decision', { id, decision: 'approve' })).status, 'running');
+  assert.equal((await run('propose', { target, issue })).status, 'blocked');
+  assert.equal((await run('decision', { id, decision: 'approve' })).status, 'unavailable');
+  finish('unconfirmed');
+  await done;
+  assert.equal(
+    (await run('history', {})).history.find((row) => row.id === id).result,
+    'unconfirmed',
+  );
+  assert.equal((await run('memory', { target })).memory.length, 0);
+});
+
+test('changing recovery requirements invalidates pending plans and legacy memory', async () => {
+  const f = fixture('oldpolicy', true);
+  const { id } = await f.propose();
+  f.config.targets.oldpolicy.recoverySamples = 5;
+  assert.equal((await f.approve(id)).status, 'policy_changed');
+  assert.equal(f.commands.length, 0);
+  await db.query(
+    "INSERT INTO tlab_memory(container,issue_type,solution,outcome,confidence,verified_plan) VALUES('oldpolicy',$1,'restart','SUCCESS',0.95,'{}')",
+    [issue],
+  );
+  assert.equal((await f.run('memory', { target: 'oldpolicy' })).memory.length, 0);
+  assert.throws(
+    () => engine(db, { targets: { x: { ...f.config.targets.oldpolicy, recoverySamples: 1 } } }, {}),
+    Invalid,
+  );
+});
 function fixture(target, live = false, success = true) {
   const config = {
     live,
@@ -25,7 +75,7 @@ function fixture(target, live = false, success = true) {
   const run = engine(db, config, {
     execute: async (plan) => {
       commands.push(plan);
-      return success;
+      return success ? 'verified' : 'failed';
     },
     notify: async () => {},
     advise: async (name) => {
@@ -133,6 +183,7 @@ test('grouped alerts ignore resolved, unexpected labels and untrusted annotation
       issue,
       state: 'firing',
       sample: 'unknown',
+      rule: 'unknown',
       impact: 'unknown',
       independent: 'unknown',
       detail: 'unknown',
@@ -186,6 +237,7 @@ test('AI receives bounded observations only. An unavailable model cannot change 
       issue,
       state: 'unknown',
       sample: 'unknown',
+      rule: 'unknown',
       impact: 'outage',
       detail: 'tls',
       language: 'vi',

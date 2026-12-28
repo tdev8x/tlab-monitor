@@ -31,3 +31,9 @@ Use deployed rule definitions first. These defaults apply only to the bundled co
 In the TLab example configuration only, scrape and evaluation intervals are 15s and the receiver disables resolved notifications. For an unidentified deployment, never claim a receiver setting or default. Say that silence alone cannot confirm recovery and suggest checking routing if relevant. A local threshold for an alert does not define an incident SLA.
 
 Before sending a decision, include a concrete recovery check even when advising against an intervention. For a combined scrape and service failure, verify both fresh telemetry and the affected transaction. Keep any operational decision with the authorized owner.
+
+## Decisions after an intervention
+
+Separate the action receipt, monitoring signal, active alert state and user-facing service indicator (SLI). A controller result such as "verified" has version-specific meaning. Never infer sustained recovery from the label alone or from a single good sample. Ask for distinct sample times spanning the site's observation window, current rule state and the affected user transaction over that window. Escalate real impact even if missing or duplicate labels prevented an automated action.
+
+When handing over, name the proposed receiving role and ask it to acknowledge ownership. Do not state that responsibility has transferred without acknowledgment.

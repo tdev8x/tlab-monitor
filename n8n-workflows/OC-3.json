@@ -18,7 +18,8 @@
         "responseMode": "lastNode",
         "responseData": "firstEntryJson",
         "options": {}
-      }
+      },
+      "webhookId": "2d0dc922-ac08-4d87-836c-abb8d9abe5a9"
     },
     {
       "name": "Submit alerts (ingest)",

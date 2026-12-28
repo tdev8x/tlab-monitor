@@ -18,7 +18,8 @@
         "responseMode": "lastNode",
         "responseData": "firstEntryJson",
         "options": {}
-      }
+      },
+      "webhookId": "df6a8834-6d15-4d20-9f03-f0b80f32e94a"
     },
     {
       "name": "Submit metrics (ingest)",
@@ -63,7 +64,8 @@
         "responseMode": "lastNode",
         "responseData": "firstEntryJson",
         "options": {}
-      }
+      },
+      "webhookId": "f76cd72a-1833-4947-b786-d788e87af660"
     },
     {
       "name": "Submit history (read)",
@@ -108,7 +110,8 @@
         "responseMode": "lastNode",
         "responseData": "firstEntryJson",
         "options": {}
-      }
+      },
+      "webhookId": "17c44e4f-7cbc-4b84-8198-bd406f2c2bd4"
     },
     {
       "name": "Submit memory (read)",

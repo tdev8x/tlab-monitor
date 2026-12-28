@@ -1,3 +1,4 @@
+import { recover } from './recovery.mjs';
 import { request } from 'node:http';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { check } from './engine.mjs';
@@ -30,7 +31,10 @@ function docker(method, path) {
   });
 }
 
-export function createIO(cfg, { send = fetch, local = docker, wait = sleep } = {}) {
+export function createIO(
+  cfg,
+  { send = fetch, local = docker, wait = sleep, clock = Date.now } = {},
+) {
   if (cfg.pveOrigin) {
     const url = new URL(cfg.pveOrigin);
     check(url.protocol === 'https:' && url.origin === cfg.pveOrigin);
@@ -47,31 +51,6 @@ export function createIO(cfg, { send = fetch, local = docker, wait = sleep } = {
     });
     if (!res.ok) throw new Error('Upstream request failed');
     return res;
-  }
-
-  // Check the actual signal for mapped alerts. Missing or ambiguous series fail closed.
-  async function signal(p) {
-    const selector =
-      {
-        HttpServiceDown: 'probe_success{job="blackbox"',
-        TcpServiceDown: 'probe_success{job="blackbox-tcp"',
-        HostDown: 'up{job="node-exporter"',
-      }[p.issue] +
-      ',container="' +
-      p.target +
-      '"}';
-    const query = async (expr) => {
-      const res = await call(
-        'http://tlab-prometheus:9090/api/v1/query?query=' + encodeURIComponent(expr),
-        {},
-      );
-      const rows = (await res.json()).data.result;
-      check(rows.length === 1);
-      return Number(rows[0].value[1]);
-    };
-    const age = await query('time() - timestamp(' + selector + ')');
-    check(age >= 0 && age < 45);
-    return query(selector);
   }
 
   async function run(p) {
@@ -103,10 +82,7 @@ export function createIO(cfg, { send = fetch, local = docker, wait = sleep } = {
   return {
     async execute(p) {
       check(cfg.live && p.mode === 'live');
-      if (p.issue === 'ContainerDown') return run(p);
-      if ((await signal(p)) !== 0 || !(await run(p))) return false;
-      await wait(20000);
-      return (await signal(p)) === 1;
+      return recover(p, { call, run, wait, clock });
     },
     async notify({ id, target, issue, action, mode, status }) {
       if (!cfg.ntfy) return;

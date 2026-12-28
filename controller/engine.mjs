@@ -1,3 +1,4 @@
+import { verificationPolicy } from './recovery.mjs';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { normalize, fields } from './evidence.mjs';
@@ -17,6 +18,11 @@ export function validatePolicy(map) {
     check(
       Array.isArray(a.alerts) && a.alerts.length && a.alerts.every((x) => canRecover.includes(x)),
     );
+    try {
+      verificationPolicy(a);
+    } catch {
+      throw new Invalid();
+    }
     check(a.auto === undefined || typeof a.auto === 'boolean');
     if (a.type === 'docker') check(label(a.name));
     else
@@ -33,7 +39,13 @@ export function validatePolicy(map) {
 function planFor(cfg, target, issue) {
   const a = Object.hasOwn(cfg.targets, target) && cfg.targets[target];
   if (!a || !a.alerts.includes(issue)) return null;
-  const common = { target, issue, type: a.type, mode: cfg.live ? 'live' : 'simulate' };
+  const common = {
+    target,
+    issue,
+    type: a.type,
+    verification: verificationPolicy(a),
+    mode: cfg.live ? 'live' : 'simulate',
+  };
   if (a.type === 'docker') return { ...common, name: a.name, action: 'restart' };
   if (!cfg.pveOrigin) return null;
   return { ...common, node: a.node, vmid: a.vmid, origin: cfg.pveOrigin, action: 'start' };
@@ -77,30 +89,50 @@ export function engine(db, cfg, io) {
       return small(row);
     }
     const plan = planFor(cfg, row.target, row.reason);
-    let status = 'policy_changed';
-    if (plan && isDeepStrictEqual(plan, row.approved_plan)) {
-      status = 'simulated';
-      if (cfg.live) {
-        status = 'failed';
-        try {
-          if ((await io.execute(plan)) === true) status = 'verified';
-        } catch {
-          console.warn('Execution or verification failed', row.execution_id);
+    const finish = async () => {
+      let status = 'policy_changed';
+      if (plan && isDeepStrictEqual(plan, row.approved_plan)) {
+        status = 'simulated';
+        if (cfg.live) {
+          status = 'failed';
+          try {
+            const result = await io.execute(plan);
+            if (
+              ['runtime_ready', 'signal_recovered', 'precheck_failed', 'unconfirmed'].includes(
+                result,
+              )
+            )
+              status = result;
+            if (
+              result === 'verified' &&
+              plan.verification.serviceSli &&
+              plan.issue !== 'ContainerDown'
+            )
+              status = 'verified';
+          } catch {
+            console.warn('Execution or verification failed', row.execution_id);
+          }
         }
       }
-    }
-    await db.query(
-      `WITH saved AS (
+      await db.query(
+        `WITH saved AS (
       UPDATE tlab_audit SET result=$2 WHERE execution_id=$1 AND result='running'
         AND approved_plan IS NOT NULL RETURNING *
       ) INSERT INTO tlab_memory (container,issue_type,solution,outcome,confidence,verified_plan)
         SELECT target,reason,action,'SUCCESS',0.95,approved_plan FROM saved
         WHERE result='verified'`,
-      [body.id, status],
-    );
-    const out = small({ ...row, result: status });
-    await notify(out);
-    return out;
+        [body.id, status],
+      );
+      const out = small({ ...row, result: status });
+      await notify(out);
+      return out;
+    };
+    if (cfg.live && cfg.background) {
+      // The claim is durable before responding. Never retry a crashed worker automatically.
+      void finish().catch(() => console.error('Reconcile running action', row.execution_id));
+      return small(row);
+    }
+    return finish();
   }
 
   async function propose(input, fromAlert = false) {
@@ -241,8 +273,8 @@ export function engine(db, cfg, io) {
       return {
         memory: (
           await db.query(
-            `SELECT container,issue_type,solution,outcome,confidence,learned_at
-        FROM tlab_memory WHERE container=$1 AND verified_plan IS NOT NULL
+            `SELECT container,issue_type,solution,outcome,learned_at
+        FROM tlab_memory WHERE container=$1 AND verified_plan->'verification'->>'version'='2'
         ORDER BY learned_at DESC LIMIT 10`,
             [data.target],
           )

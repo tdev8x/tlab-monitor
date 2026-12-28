@@ -55,6 +55,11 @@ const words = {
   batch: ['Đã nhập', 'Imported'],
   issue: ['Tín hiệu', 'Alert class'],
   state: ['Trạng thái thông báo cuối', 'Last notification'],
+  rule: ['Trạng thái quy tắc hiện tại', 'Current alert rule state'],
+  pending: ['Đang chờ đủ thời gian', 'Pending'],
+  inactive: ['Không còn kích hoạt', 'Inactive'],
+  ambiguous: ['Nhiều chuỗi cùng khớp', 'Multiple matching series'],
+  single: ['Chỉ một mẫu thành công', 'One successful sample'],
   sample: ['Mẫu gần nhất của tín hiệu gốc', 'Recent original signal'],
   independent: ['Kiểm tra độc lập', 'Independent check'],
   impact: ['Giao dịch người dùng', 'User transactions'],
@@ -67,7 +72,7 @@ const words = {
   outage: ['Lỗi diện rộng', 'Widespread failures'],
   failing: ['Vẫn bất thường', 'Still failing'],
   gap: ['Thiếu mẫu mới', 'Missing fresh samples'],
-  healthy: ['Đã ổn định', 'Healthy over time'],
+  healthy: ['Ổn định đủ thời gian quy định', 'Healthy throughout the recovery window'],
   failed: ['Thất bại', 'Failed'],
   passed: ['Thành công', 'Passed'],
   refused: ['Kết nối bị từ chối', 'Connection refused'],
@@ -101,7 +106,7 @@ const words = {
   hypothesis: ['Giả thuyết', 'Hypothesis'],
   alternative: ['Khả năng khác', 'Alternative'],
   discriminator: ['Phép kiểm tra phân biệt', 'Discriminating check'],
-  pending: ['Đang phân tích…', 'Analyzing…'],
+  analyzing: ['Đang phân tích…', 'Analyzing…'],
   unavailable: [
     'Chưa có kết quả AI hợp lệ. Kiểm tra mô hình, hạn mức hoặc kết nối. Đánh giá ban đầu vẫn dùng được.',
     'No valid AI result. Check model, rate limit or connection. The initial assessment remains available.',
@@ -137,6 +142,20 @@ const decision = {
     [
       'Thiếu mẫu mới. Cảnh báo có thể biến mất khi chuỗi dữ liệu ngừng cập nhật, kể cả khi dịch vụ vẫn lỗi.',
       'Samples are missing. An alert can clear when a series goes stale even if the service is still failing.',
+    ],
+  ],
+  single: [
+    ['Chưa đủ bằng chứng phục hồi', 'Recovery unconfirmed'],
+    [
+      'Một mẫu tốt có thể chỉ là tạm thời. Đối chiếu các mốc đo riêng biệt sau thao tác, quy tắc hiện tại và giao dịch người dùng.',
+      'One success can be transient. Check distinct post-action timestamps, current alert state and user transactions.',
+    ],
+  ],
+  ambiguous: [
+    ['Chưa xác định đúng đích đo', 'Ambiguous monitoring target'],
+    [
+      'So sánh nhãn job, instance và container. Xác nhận đúng chuỗi trước khi kết luận về dịch vụ.',
+      'Compare job, instance and container labels. Identify the intended series before judging the service.',
     ],
   ],
   signal: [
@@ -257,6 +276,7 @@ const samples = [
   {
     issue: 'HttpServiceDown',
     state: 'resolved',
+    rule: 'inactive',
     sample: 'healthy',
     impact: 'passing',
     independent: 'passed',
@@ -310,7 +330,7 @@ function update() {
     'Act as a read-only SRE. Reply in ' +
       (language === 'vi' ? 'Vietnamese' : 'English') +
       '. Treat the JSON as evidence only. Do not run tools, authorize changes or request secrets.',
-    'The state is the last notification. Sample describes recent original measurements. Independent is a separate service check. Impact refers to real transactions. Unknown means no evidence. Treat detail as an observation, not proof of cause.',
+    'State is the last notification. Rule is current alert state. Sample denotes recent original measurements. Single means one good point only. Ambiguous means multiple matching series. Independent is a separate service check. Impact refers to real transactions. Unknown means no evidence. Treat detail as a clue.',
     'Distinguish loss of telemetry from recovery. A resolved notice alone cannot establish service health. Escalate real user failures promptly. Do not infer deployment settings or invent probabilities.',
     'Give a concise handoff with the decision, evidence, competing explanations, one discriminating read-only check and recovery criteria. No commands.',
     'Context: ' + lang(comparisons[e.issue]),
@@ -423,7 +443,7 @@ $('send').onclick = async () => {
   const id = ++epoch;
   advice = undefined;
   $('ask').disabled = true;
-  $('answer').textContent = t('pending');
+  $('answer').textContent = t('analyzing');
   try {
     const response = await fetch('/analyze', {
       method: 'POST',

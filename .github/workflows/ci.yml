@@ -13,7 +13,7 @@ jobs:
   validate:
     name: TLab validation
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -27,8 +27,9 @@ jobs:
           DB_PASSWORD: ci-placeholder
           DOCKER_GID: '999'
         run: |
+          node setup.mjs
           node -e "for (let i = 1; i <= 4; i++) JSON.parse(require('fs').readFileSync('n8n-workflows/OC-' + i + '.json', 'utf8'))"
-          docker compose --env-file .env.example config --quiet
+          docker compose --profile blackbox config --quiet
           if test -f compose.docker.yml; then
             docker compose --env-file .env.example -f docker-compose.yml -f compose.docker.yml config --quiet
           fi
@@ -53,3 +54,19 @@ jobs:
           echo "9a73a05033c76ccec9dba2285eabdd897d347186908fa79417356f915fdb9427  $RUNNER_TEMP/prom.tar.gz" | sha256sum --check
           tar -xzf "$RUNNER_TEMP/prom.tar.gz" -C "$RUNNER_TEMP" "$archive/promtool"
           "$RUNNER_TEMP/$archive/promtool" test rules prometheus/test/triage.test.yml
+      - name: Simulate six webhooks, role checks and an Alertmanager delivery on isolated networks
+        run: |
+          node tools/prepare-lab.cjs
+          cd "$RUNNER_TEMP/tlab-smoke"
+          export COMPOSE_PROJECT_NAME="tlab-ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          export COMPOSE_PROFILES=blackbox
+          trap 'docker compose down --volumes --timeout 5' EXIT
+          docker compose up -d --build
+          for attempt in {1..75}; do
+            if docker compose exec -T tlab-engine node -e "fetch('http://127.0.0.1:5678/healthz/readiness').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"; then
+              break
+            fi
+            sleep 3
+          done
+          docker compose exec -T tlab-engine node /lab/smoke.mjs
+          docker compose exec -T tlab-engine node /lab/monitor-check.mjs

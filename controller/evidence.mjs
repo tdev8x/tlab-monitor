@@ -13,7 +13,8 @@ export const fields = {
   ],
   state: ['unknown', 'firing', 'resolved'],
   impact: ['unknown', 'passing', 'degraded', 'outage'],
-  sample: ['unknown', 'failing', 'gap', 'healthy'],
+  sample: ['unknown', 'failing', 'gap', 'ambiguous', 'single', 'healthy'],
+  rule: ['unknown', 'pending', 'firing', 'inactive'],
   independent: ['unknown', 'failed', 'passed'],
   detail: [
     'unknown',
@@ -43,18 +44,18 @@ export function normalize(raw) {
 }
 export function priority(e) {
   if (e.impact === 'outage' || e.impact === 'degraded') return 'impact';
-  if (e.independent === 'failed' && (e.sample === 'failing' || e.state === 'firing'))
-    return 'urgent';
+  if (e.independent === 'failed') return 'urgent';
+  if (e.sample === 'ambiguous') return 'ambiguous';
   if (e.sample === 'gap') return 'gap';
+  if (e.sample === 'single') return 'single';
   if (
-    e.state === 'resolved' &&
+    e.rule === 'inactive' &&
     e.sample === 'healthy' &&
     e.independent !== 'failed' &&
     e.impact === 'passing'
   )
     return 'review';
-  if (e.independent === 'failed') return 'urgent';
-  if (e.sample === 'healthy' && e.state !== 'firing') return 'signal';
+  if (e.sample === 'healthy') return 'signal';
   return 'investigate';
 }
 

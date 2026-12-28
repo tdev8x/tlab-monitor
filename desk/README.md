@@ -4,7 +4,7 @@
 
 1. Giải nén gói đầy đủ. Dùng Node.js 22.9 trở lên trên máy riêng. Trong thư mục có cả `desk` và `controller`, chạy `node desk/server.mjs`. Giữ cửa sổ này mở.
 2. Truy cập http://127.0.0.1:4788. Chọn ca mẫu hoặc nhập dữ liệu đã ẩn danh. Khi đổi ngôn ngữ, các quan sát vẫn giữ nguyên. Bấm **Đặt lại** để xóa phiên và **Ctrl+C** ở cửa sổ lệnh để dừng ứng dụng.
-3. Ô nhập nhận JSON Alertmanager có mảng `alerts` hoặc mảng trực tiếp, tối đa 100 cảnh báo và 512.000 ký tự. Ứng dụng nhóm theo nhãn đầy đủ, fingerprint nếu có và thời điểm bắt đầu. Số # là vị trí cảnh báo đầu tiên trong mảng, tính từ 1. Khi thiếu định danh hoặc thời điểm, các mục được giữ riêng. Chỉ trạng thái và loại cảnh báo được dùng để điền biểu mẫu. Bạn tự đối chiếu các quan sát còn lại. Nhập lần mới sẽ thay phiên hiện tại.
+3. Ô nhập nhận JSON Alertmanager có mảng `alerts` hoặc mảng trực tiếp, tối đa 100 cảnh báo và 512.000 ký tự. Ứng dụng nhóm theo nhãn đầy đủ, fingerprint nếu có và thời điểm bắt đầu. Số # là vị trí cảnh báo đầu tiên trong mảng, tính từ 1. Khi thiếu định danh hoặc thời điểm, các mục được giữ riêng. Chỉ trạng thái thông báo và loại cảnh báo được dùng để điền biểu mẫu. Trạng thái quy tắc hiện tại cần kiểm tra riêng trên Prometheus. Một mẫu tốt chưa đủ xác nhận phục hồi. Bạn tự đối chiếu các quan sát còn lại. Nhập lần mới sẽ thay phiên hiện tại.
 4. Tải báo cáo trước khi đóng trang. Tệp xuất và clipboard có thể chứa thông tin vận hành. Hãy bảo vệ chúng. Không dán dữ liệu thật chưa ẩn danh.
 
 ### Ba cách dùng AI
@@ -33,7 +33,7 @@ From the extracted root use Node.js 22.9+ and run `node desk/server.mjs`. Open h
 
 AI is off by default. Copy a sanitized brief into an approved chat, or configure a private `desk.env` next to the desk folder using one of the examples above and start with `node --env-file=desk.env desk/server.mjs`. Select a locally installed Ollama model with structured outputs, or a compatible OpenRouter model with ZDR routing. Review the destination before each request. External requests can incur charges. Keep secrets private. The local server checks Host and Origin, but is intended only for a trusted single-user computer. Other local processes can access it. Never expose it through a reverse proxy or shared host.
 
-The browser groups alerts locally. Model messages contain fixed instructions, seven categorical fields and a priority derived from them. The model does not receive the raw alert body, machine names or annotations. Model suggestions are untrusted text and cannot trigger operations. Check all advice with the incident owner. Responses can be wrong or unavailable. The desk does not monitor continuously or store sessions. Reports and copied text remain under your control.
+The browser groups alerts locally. Model messages contain fixed instructions, eight categorical fields and a priority derived from them. The model does not receive the raw alert body, machine names or annotations. Model suggestions are untrusted text and cannot trigger operations. Check all advice with the incident owner. Responses can be wrong or unavailable. The desk does not monitor continuously or store sessions. Reports and copied text remain under your control.
 
 ## Synthetic example
 
