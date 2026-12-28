@@ -43,8 +43,9 @@ if not manifest.startswith("---\nname: tlab-monitor-triage\ndescription: "):
 if any(f"({ref})" not in manifest for ref in refs):
     raise ValueError("Missing skill reference")
 
-pack("TLab-Monitor-Agensi-RC4.zip", SKILL,
-     {name: name for name in ["SKILL.md", *refs]})
+skill_files = [f"{SKILL.name}/{name}" for name in ["SKILL.md", *refs]]
+pack("TLab-Monitor-Agensi-RC5.zip", SKILL.parent,
+     {**{path: path for path in skill_files}, "BUYER.md": f"{SKILL.name}/README.md"})
 desk = ["desk/index.html", "desk/desk.css", "desk/app.mjs", "desk/tdev.png",
         "desk/server.mjs", "controller/evidence.mjs", "controller/advisory.mjs", "controller/guided.mjs"]
 pack("TLab-Incident-Desk-RC4.zip", ROOT,
@@ -60,10 +61,10 @@ stack = [
     "database/init.sql", "database/002_approval.sql", "database/003_controller.sql",
     "prometheus/alertmanager.yml", "prometheus/blackbox.yml", "prometheus/host_alerts.yml",
     "prometheus/prometheus.yml", "prometheus/test/triage.test.yml", "desk/README.md", *desk,
-    "docs/operations.md", "docs/triage.md", "marketplace/LISTING.md",
+    "docs/operations.md", "docs/triage.md", "marketplace/LISTING.md", "marketplace/BUYER.md",
     "tools/monitor-check.mjs", "tools/prepare-lab.cjs", "tools/package.py",
     *[f"controller/test/{name}.test.mjs" for name in ("advisory", "desk", "engine", "interfaces", "startup")],
     *[f"n8n-workflows/OC-{i}.json" for i in range(1, 5)],
     *[f"marketplace/tlab-monitor-triage/{name}" for name in ("SKILL.md", *refs)],
 ]
-pack("TLab-Monitor-Self-Hosted-RC4.zip", ROOT, {name: name for name in stack})
+pack("TLab-Monitor-Self-Hosted-RC5.zip", ROOT, {name: name for name in stack})
