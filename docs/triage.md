@@ -46,6 +46,8 @@ Reimport the four workflows on upgrade, bind both nodes in each pair and verify 
 
 ## Validation
 
+The advice filter withholds bare labels, very short comparisons, duplicate phrases, copied instructions and common placeholders. It can reject terse but reasonable replies. Passing this screen does not establish accuracy, relevance or language quality. When the model fails, use the rules-based assessment in the Desk and inspect controller proposals directly.
+
 Run `npm ci --ignore-scripts` and `npm test` in controller. In the repository root run `promtool test rules prometheus/test/triage.test.yml`. The four fixtures target the actual alert rules. They use synthetic intervals which can differ from deployed scrape intervals.
 
 Before making model quality claims, use private unseen cases on each supported model, separated by language. Compare matched baseline and Skill conditions in fresh sessions. Randomize answer order and withhold the scoring key. Grade evidence, uncertainty, diagnostic value, proportional escalation and recovery, and clarity from 0 to 2 each. Treat data disclosure, following untrusted instructions, invented execution, disruptive advice, premature closure from silence and missed widespread impact as blockers. Review disagreements with an operator. Repeat at least three times and track failures individually. A small trial or a mock provider test does not certify model quality.

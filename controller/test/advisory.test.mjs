@@ -199,6 +199,25 @@ test('incomplete, oversized, unsafe and malformed model responses are rejected',
   }
 });
 
+test('structured placeholders, copied instructions and repeated causes are withheld', async () => {
+  for (const patch of [
+    { hypothesis: 'HttpServiceDown' },
+    { discriminator: 'observable' },
+    { discriminator: 'HostDown HostDown HostDown HostDown' },
+    { alternative: '  EXPORTER failed!' },
+    { alternative: 'Một nguyên nhân khác có thể là ...' },
+    { hypothesis: 'HostDown concerns an exporter scrape.' },
+  ]) {
+    await assert.rejects(advisor(gateway, async () => response({ ...answer, ...patch }))(input));
+  }
+  const vi = {
+    hypothesis: 'Có thể bộ thu thập mất kết nối.',
+    alternative: 'Dịch vụ xuất số liệu có thể đang lỗi.',
+    discriminator: 'Đối chiếu với nguồn đo thứ hai để phân biệt lỗi đường truyền và lỗi dịch vụ.',
+  };
+  assert.deepEqual(await advisor(gateway, async () => response(vi))(input), vi);
+});
+
 test('desk restricts host, origin, routes and payload size, hides secrets and errors', async (t) => {
   const server = createDesk(cloud, async () => {
     throw Error('CREDENTIAL');

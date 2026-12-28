@@ -30,7 +30,7 @@ Independent denotes a separate check of this service. Impact describes real user
 Unknown means no evidence. Detail is a reported clue, not a proven cause. Use only supplied facts.
 HostDown concerns an exporter scrape. A probe failure concerns only its tested path. Missing telemetry is not recovery.
 A resolved notification is not proof of service health. A process exit alone cannot prove a host OOM.
-Compare two hypotheses using an observable discriminator. Respect the supplied triage priority.
+Write two different plausible causes in complete sentences. Explain how to compare two observations and which result would favor each cause. Do not repeat these instructions, use placeholders or return bare metric labels. Respect the supplied triage priority.
 Never advise actions that change state, invoke tools or claim a check was performed. No commands, links, credentials, percentages, invented names, approvals, closure or severity decisions. Return only the requested JSON object.`;
 
 function webuiOrigin(cfg) {
@@ -70,6 +70,7 @@ function validate(text) {
   if (!parsed || Object.keys(parsed).length !== schema.required.length)
     throw Error('Unexpected fields');
   const result = {};
+  const seen = new Set();
   for (const key of schema.required) {
     const value = parsed[key];
     // Defense in depth only. Render as untrusted plain text and never pass to an executor.
@@ -82,6 +83,22 @@ function validate(text) {
       )
     )
       throw Error('Invalid advice');
+    // Small models sometimes satisfy the JSON schema by echoing a label or
+    // filling all fields with the same phrase. Keep the rules-only assessment.
+    const words =
+      value
+        .normalize('NFKC')
+        .toLowerCase()
+        .match(/[\p{L}\p{N}]+/gu) || [];
+    const phrase = words.join(' ');
+    if (
+      new Set(words).size < (key === 'discriminator' ? 4 : 2) ||
+      seen.has(phrase) ||
+      /…|\.{3}|\b(?:placeholder|todo)\b/iu.test(value) ||
+      instruction.toLowerCase().includes(value.trim().toLowerCase())
+    )
+      throw Error('Insufficient advice');
+    seen.add(phrase);
     result[key] = value.trim();
   }
   return result;
