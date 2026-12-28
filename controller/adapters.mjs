@@ -1,6 +1,7 @@
 import { request } from 'node:http';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { check } from './engine.mjs';
+import { advisor } from './advisory.mjs';
 
 function docker(method, path) {
   return new Promise((resolve, reject) => {
@@ -116,24 +117,6 @@ export function createIO(cfg, { send = fetch, local = docker, wait = sleep } = {
         body: [status, mode, action, target, issue, id].join(' '),
       });
     },
-    async advise(issue) {
-      if (!cfg.aiKey) return;
-      check(cfg.model);
-      const res = await call('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + cfg.aiKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: cfg.model,
-          max_tokens: 120,
-          messages: [
-            {
-              role: 'user',
-              content: 'Suggest two read-only diagnostic checks, no commands. Alert class ' + issue,
-            },
-          ],
-        }),
-      });
-      return (await res.json()).choices[0].message.content.slice(0, 600);
-    },
+    advise: advisor({ ...cfg, timeoutMs: 8000 }, send),
   };
 }

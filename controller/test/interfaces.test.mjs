@@ -53,7 +53,18 @@ test('Proxmox, advice and notifications keep credentials separate', async () => 
     }
     return Response.json({
       data: { status: requests.length === 1 ? 'stopped' : 'running' },
-      choices: [{ message: { content: 'check' } }],
+      choices: [
+        {
+          finish_reason: 'stop',
+          message: {
+            content: JSON.stringify({
+              hypothesis: 'Scrape path error',
+              alternative: 'Host unavailable',
+              discriminator: 'Compare the business endpoint',
+            }),
+          },
+        },
+      ],
     });
   };
   const io = createIO(cfg, { send, wait });
@@ -68,7 +79,7 @@ test('Proxmox, advice and notifications keep credentials separate', async () => 
       target: 'guest',
     }),
   );
-  await io.advise('HostDown');
+  await io.advise({ issue: 'HostDown' });
   await io.notify({ target: 'guest', status: 'pending', advice: 'hidden' });
   assert.equal(requests.length, 5);
   assert.equal(

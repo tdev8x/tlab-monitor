@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TLab Monitor · Incident Desk</title>
+    <link rel="icon" href="/tdev.png" />
+    <link rel="stylesheet" href="/desk.css" />
+    <script type="module" src="/app.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <img src="/tdev.png" alt="TDEV" width="39" height="28" /><b>TLab Monitor</b
+        ><span class="sub">Incident Desk</span>
+        <span class="privacy"><i></i><span data-t="private"></span></span>
+        <nav aria-label="Language">
+          <button id="vi" type="button">VI</button><button id="en" type="button">EN</button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="heading">
+        <div>
+          <h1 data-t="title"></h1>
+          <p data-t="subtitle"></p>
+        </div>
+        <button class="secondary" id="import">
+          <span aria-hidden="true">↓</span> <span data-t="import"></span>
+        </button>
+      </div>
+      <div class="layout">
+        <section class="card input">
+          <div class="row">
+            <h2 data-t="evidence"></h2>
+            <button class="text" id="reset" data-t="reset"></button>
+          </div>
+          <div class="sample">
+            <label for="example" data-t="try"></label
+            ><select id="example"></select>
+          </div>
+          <div id="caseBox" hidden>
+            <label for="cases" data-t="case"></label
+            ><select id="cases"></select>
+          </div>
+          <div id="fields"></div>
+          <p class="hint" data-t="hint"></p>
+        </section>
+        <div class="stack">
+          <section class="card report">
+            <div class="row">
+              <h2 data-t="assessment"></h2>
+              <span id="origin"></span>
+            </div>
+            <div id="summary" aria-live="polite">
+              <div class="band">
+                <span id="icon"></span>
+                <div>
+                  <h3 id="priority"></h3>
+                  <p id="why"></p>
+                </div>
+              </div>
+            </div>
+            <div id="checks"></div>
+            <div class="row actions">
+              <button class="secondary" id="copy" data-t="copy"></button
+              ><button class="text" id="export" data-t="export"></button>
+            </div>
+          </section>
+          <section class="card ai">
+            <div class="row">
+              <h2><span class="star" aria-hidden="true">✦</span> <span data-t="advisor"></span></h2>
+              <span id="provider"></span>
+            </div>
+            <p id="mode"></p>
+            <div id="answer" aria-live="polite"></div>
+            <button class="primary" id="ask" data-t="ask"></button>
+            <details id="manualAI">
+              <summary data-t="manualAI"></summary>
+              <p data-t="instructions"></p>
+              <textarea id="prompt" readonly aria-label="AI prompt" spellcheck="false"></textarea>
+              <button class="secondary" id="copyPrompt" data-t="copyPrompt"></button>
+            </details>
+            <details id="setup">
+              <summary data-t="setup"></summary>
+              <p data-t="steps"></p>
+              <pre>
+TLAB_DESK_PROVIDER=ollama
+TLAB_MODEL=your-local-model</pre
+              >
+              <p data-t="online"></p>
+            </details>
+          </section>
+        </div>
+      </div>
+      <footer><span>TLab Monitor · TDEV</span><span data-t="footer"></span></footer>
+    </main>
+    <dialog id="importBox">
+      <form method="dialog">
+        <h2 data-t="import"></h2>
+        <p data-t="notice"></p>
+        <textarea
+          aria-label="Alertmanager JSON"
+          id="json"
+          maxlength="512000"
+          spellcheck="false"
+          placeholder='{"alerts":[{"status":"firing","labels":{"alertname":"HostDown"}}]}'
+        ></textarea>
+        <p class="error" id="parseError" role="alert"></p>
+        <div class="row">
+          <button class="text" data-t="cancel"></button
+          ><button class="primary" id="load" type="button" data-t="load"></button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="confirm">
+      <form method="dialog">
+        <h2 data-t="review"></h2>
+        <p id="destination"></p>
+        <pre id="preview"></pre>
+        <p data-t="warning"></p>
+        <div class="row">
+          <button class="text" data-t="cancel"></button
+          ><button class="primary" id="send" type="button" data-t="send"></button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

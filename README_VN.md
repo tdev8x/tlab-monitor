@@ -4,6 +4,10 @@
 
 TLab Monitor nhận cảnh báo Prometheus qua n8n và lưu quyết định vào PostgreSQL. Bộ điều khiển nội bộ có thể khởi động lại container Docker hoặc bật máy khách Proxmox đang tắt. **Bản xem trước mặc định chỉ mô phỏng và chưa cấp quyền cho tài nguyên nào.** Skill riêng chỉ phân tích văn bản người dùng cung cấp.
 
+## Ứng dụng Incident Desk
+
+Chạy `node desk/server.mjs` với Node.js 22.9+ rồi mở [giao diện trên máy](http://127.0.0.1:4788). Bạn có thể nhập JSON Alertmanager đã ẩn danh, đối chiếu bằng chứng và xuất báo cáo tiếng Việt hoặc tiếng Anh ngay cả khi chưa có Docker hay API key. [Hướng dẫn dùng AI](desk/README.md) · [Cơ sở kỹ thuật và kiểm thử](docs/triage.md).
+
 ## Chạy thử trên máy cá nhân
 
 Cần Node.js 22+ và Docker Compose v2+. Dùng thư mục riêng trên máy tin cậy. Chỉ mở giao diện và webhook trên máy cục bộ. Nếu cần truy cập từ xa, dùng đường hầm có xác thực. Nếu đã có hệ thống cũ, xem phần nâng cấp trước.
@@ -37,7 +41,7 @@ Mã yêu cầu có hiệu lực mười phút và dùng một lần. Hệ thốn
 - Proxmox cần `PVE_ORIGIN` dạng `https://pve.example:8006` không có dấu gạch chéo cuối và `PVE_TOKEN` dạng `user@realm!id=secret`. Cấu hình chứng chỉ tin cậy và giới hạn token ở quyền xem trạng thái và bật máy khách cần quản lý.
 - Trên Linux, để dùng Docker, khai báo `DOCKER_GID` bằng mã nhóm của socket rồi chạy `docker compose -f docker-compose.yml -f compose.docker.yml up -d --build`. **Quyền truy cập socket cho phép điều khiển máy chủ.** ContainerDown luôn cần người duyệt và chỉ kiểm tra trạng thái chạy cùng tình trạng sức khỏe nếu có.
 - Khi đặt `auto:true` cho từng tài nguyên, cảnh báo đang diễn ra có thể dùng lại quyết định trùng khớp đã xác minh sau thời gian chờ. Sau lỗi hoặc từ chối phải duyệt lại. Dữ liệu cũ và mô phỏng không cấp quyền chạy thật. Nên giữ chế độ duyệt thủ công cho dịch vụ quan trọng.
-- Có thể dùng `NTFY_URL` (chủ đề HTTPS riêng tư) và `NTFY_TOKEN` để gửi thông tin sự cố, gồm tên mục tiêu và mã yêu cầu. `TLAB_AI_KEY` và `TLAB_MODEL` cho phép gửi loại cảnh báo đến OpenRouter khi chưa có kinh nghiệm phù hợp. Gợi ý chỉ xuất hiện trong phản hồi. Các tích hợp có thể truyền dữ liệu và phát sinh phí ngay cả khi mô phỏng.
+- Có thể dùng `NTFY_URL` (chủ đề HTTPS riêng tư) và `NTFY_TOKEN` để gửi thông tin sự cố, gồm tên mục tiêu và mã yêu cầu. Khi cấu hình cả `TLAB_AI_KEY` và `TLAB_MODEL` cho bộ điều khiển, hệ thống **tự gửi** các trường phân loại tới OpenRouter cho kế hoạch mới đang chờ duyệt, kể cả khi mô phỏng. Xem [dữ liệu được gửi](docs/triage.md) trước khi bật. Để trống cả hai nếu muốn tắt. Tích hợp có thể phát sinh phí và chỉ trả gợi ý trong phản hồi.
 
 ## Nâng cấp từ v1.1
 

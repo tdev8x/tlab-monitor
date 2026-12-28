@@ -128,7 +128,17 @@ test('grouped alerts ignore resolved, unexpected labels and untrusted annotation
     batch.results.map((x) => x.status),
     ['unmapped', 'observe', 'observe', 'pending'],
   );
-  assert.deepEqual(f.advice, [issue]);
+  assert.deepEqual(f.advice, [
+    {
+      issue,
+      state: 'firing',
+      sample: 'unknown',
+      impact: 'unknown',
+      independent: 'unknown',
+      detail: 'unknown',
+      language: 'en',
+    },
+  ]);
   assert.equal(f.commands.length, 0);
 });
 test('metrics use schema columns and reject partial invalid batches', async () => {
@@ -138,6 +148,51 @@ test('metrics use schema columns and reject partial invalid batches', async () =
   await assert.rejects(run('memory', { target: "bad'name" }), Invalid);
   await run('metrics', { metrics: { app } });
   assert.deepEqual((await db.query('SELECT cpu,memory FROM tlab_events')).rows, [app]);
+});
+
+test('AI receives bounded observations only. An unavailable model cannot change a plan', async () => {
+  const sent = [];
+  const target = 'private-host';
+  const run = engine(
+    db,
+    { live: false, targets: { [target]: { name: target, type: 'docker', alerts: [issue] } } },
+    {
+      notify: async () => {},
+      advise: async (value) => {
+        sent.push(value);
+        throw Error('upstream');
+      },
+      execute: async () => assert.fail('model cannot actuate'),
+    },
+  );
+  await assert.rejects(run('propose', { target, issue, evidence: { impact: 'invalid' } }), Invalid);
+  const row = await run('propose', {
+    target,
+    issue,
+    evidence: {
+      impact: 'outage',
+      detail: 'tls',
+      language: 'vi',
+      issue: 'HostDown',
+      state: 'resolved',
+      message: 'PRIVATE',
+      decision: 'approve',
+    },
+  });
+  assert.equal(row.status, 'pending');
+  assert.equal(row.adviceUnavailable, true);
+  assert.deepEqual(sent, [
+    {
+      issue,
+      state: 'unknown',
+      sample: 'unknown',
+      impact: 'outage',
+      detail: 'tls',
+      language: 'vi',
+      independent: 'unknown',
+    },
+  ]);
+  assert.equal((await run('decision', { id: row.id, decision: 'reject' })).status, 'cancelled');
 });
 
 test('the controller role can process requests but cannot rewrite a plan', async () => {

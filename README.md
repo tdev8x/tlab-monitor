@@ -4,6 +4,10 @@
 
 TLab Monitor receives Prometheus alerts through n8n and records incident decisions in PostgreSQL. A private controller can restart a named Docker container or start a stopped Proxmox guest. **The preview starts in simulation with no managed targets.** The separate triage skill only interprets text you supply.
 
+## Incident Desk
+
+Run `node desk/server.mjs` with Node.js 22.9+ and open [the local desk](http://127.0.0.1:4788). No installation, Docker daemon or API key is needed for local triage. Import sanitized Alertmanager JSON, compare independent evidence, and export a handoff in English or Vietnamese. [Desk setup and optional AI](desk/README.md) · [Evidence and validation](docs/triage.md).
+
 ## Local preview
 
 Use a private directory on a trusted machine with Node.js 22+ and Docker Compose v2+. Keep the editor and webhooks local. Use an authenticated tunnel if necessary. For an existing installation, follow the migration section first.
@@ -37,7 +41,7 @@ A pending ID expires after ten minutes and can be claimed once. Unknown mappings
 - Proxmox requires `PVE_ORIGIN` such as `https://pve.example:8006` without a trailing slash and `PVE_TOKEN` in `user@realm!id=secret` format. Trust your CA and scope the token to power and status operations on the intended guests.
 - Docker access is opt-in on Linux. Set `DOCKER_GID` to the numeric group of the Docker socket and use `docker compose -f docker-compose.yml -f compose.docker.yml up -d --build`. **Socket access grants host-level control.** ContainerDown only checks runtime state and health when available. It always needs a human decision.
 - Per-target `auto:true` allows a matching firing alert to reuse the latest verified decision after cooldown. A failure or rejection requires fresh approval. Simulation and legacy lessons never authorize live execution. Use manual approval for critical services.
-- Optional `NTFY_URL` (private HTTPS topic) and `NTFY_TOKEN` send incident metadata including target and decision ID. Optional `TLAB_AI_KEY` and `TLAB_MODEL` send the alert class to OpenRouter for advisory text on unfamiliar pending plans. Advice appears in the response only. These integrations can transmit data and incur charges even in simulation.
+- Optional `NTFY_URL` (private HTTPS topic) and `NTFY_TOKEN` send incident metadata including target and decision ID. Setting both `TLAB_AI_KEY` and `TLAB_MODEL` in the controller enables **automatic** OpenRouter analysis of unfamiliar pending plans, including simulations. This can transmit categorical observations and incur charges. Review [the evidence contract](docs/triage.md) first. Leave both empty to disable. Advice appears in the response only.
 
 ## Upgrade from v1.1
 

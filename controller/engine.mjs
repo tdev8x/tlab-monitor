@@ -1,21 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
+import { normalize, fields } from './evidence.mjs';
 
 export class Invalid extends Error {}
 export function check(condition) {
   if (!condition) throw new Invalid('Invalid input or policy');
 }
 const label = (v) => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,98}$/.test(v);
-const problems = [
-  'HttpServiceDown',
-  'TcpServiceDown',
-  'HostDown',
-  'ContainerDown',
-  'HostHighCPU',
-  'HostLowMemory',
-  'HostDiskAlmostFull',
-  'ManualReview',
-];
+const problems = fields.issue;
 const canRecover = ['HttpServiceDown', 'TcpServiceDown', 'HostDown', 'ContainerDown'];
 
 export function validatePolicy(map) {
@@ -114,6 +106,16 @@ export function engine(db, cfg, io) {
   async function propose(input, fromAlert = false) {
     const { target, issue } = input;
     check(label(target) && problems.includes(issue));
+    let evidence;
+    try {
+      evidence = normalize({
+        ...(fromAlert ? {} : input.evidence),
+        issue,
+        state: fromAlert ? 'firing' : 'unknown',
+      });
+    } catch {
+      throw new Invalid();
+    }
     const plan = planFor(cfg, target, issue);
     const id = randomUUID();
     // Serialize proposals for one target. Persist before notifying or acting.
@@ -177,10 +179,11 @@ export function engine(db, cfg, io) {
       known,
     };
     if (!known && result === 'pending') {
-      // Only the fixed alert class can cross the model boundary.
+      // Neither raw labels nor model text may influence a recovery plan.
       try {
-        out.advice = await io.advise(issue);
+        out.advice = await io.advise(evidence);
       } catch {
+        out.adviceUnavailable = true;
         console.warn('Advisory unavailable');
       }
     }

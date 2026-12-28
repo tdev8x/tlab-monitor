@@ -1,0 +1,76 @@
+rule_files: [../host_alerts.yml]
+evaluation_interval: 15s
+tests:
+  - name: A stale series clears the HTTP alert without a successful probe
+    interval: 1m
+    input_series:
+      - series: 'probe_success{job="blackbox",instance="shop",alias="Cart"}'
+        values: '0 0 0 stale'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: HttpServiceDown
+        exp_alerts:
+          - exp_labels: &shop {job: blackbox, instance: shop, alias: Cart, severity: critical}
+            exp_annotations: &http
+              summary: "🌐 HTTP SERVICE DOWN: Cart"
+              description: "Service Cart (Target: shop) is unreachable via HTTP."
+      - eval_time: 3m
+        alertname: HttpServiceDown
+        exp_alerts: []
+  - name: A 15s evaluation can reuse one bad 1m scrape
+    interval: 1m
+    input_series:
+      - series: 'probe_success{job="blackbox",instance="shop",alias="Cart"}'
+        values: '1 0 1'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: HttpServiceDown
+        exp_alerts: []
+      - eval_time: 1m15s
+        alertname: HttpServiceDown
+        exp_alerts:
+          - exp_labels: *shop
+            exp_annotations: *http
+  - name: Root disk timer restarts after a stale instant vector
+    interval: 1m
+    input_series:
+      - series: 'node_filesystem_avail_bytes{instance="vm",alias="VM",mountpoint="/"}'
+        values: '10x11 stale stale 10x15'
+      - series: 'node_filesystem_size_bytes{instance="vm",alias="VM",mountpoint="/"}'
+        values: '100x11 stale stale 100x15'
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: HostDiskAlmostFull
+        exp_alerts: &disk
+          - exp_labels: {instance: vm, alias: VM, mountpoint: /, severity: warning}
+            exp_annotations:
+              summary: "💾 DISK ALMOST FULL: VM"
+              description: "Root disk (/) on VM exceeds 80% capacity."
+      - eval_time: 12m
+        alertname: HostDiskAlmostFull
+        exp_alerts: []
+      - eval_time: 23m45s
+        alertname: HostDiskAlmostFull
+        exp_alerts: []
+      - eval_time: 24m
+        alertname: HostDiskAlmostFull
+        exp_alerts: *disk
+  - name: Windowed CPU rate can survive a stale marker temporarily
+    interval: 15s
+    input_series:
+      - series: 'node_cpu_seconds_total{instance="vm",alias="VM",cpu="0",mode="idle"}'
+        values: '0+0.75x32 stale'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: HostHighCPU
+        exp_alerts: &cpu
+          - exp_labels: {instance: vm, alias: VM, severity: warning}
+            exp_annotations:
+              summary: "⚠️ HIGH CPU LOAD: VM"
+              description: "Host VM CPU usage > 85% continuously for 5 minutes."
+      - eval_time: 9m
+        alertname: HostHighCPU
+        exp_alerts: *cpu
+      - eval_time: 11m
+        alertname: HostHighCPU
+        exp_alerts: []

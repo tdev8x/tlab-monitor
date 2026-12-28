@@ -17,3 +17,4 @@ Thumbs.db
 /secrets/
 /controller/node_modules/
 __pycache__/
+/dist/
