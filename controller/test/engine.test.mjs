@@ -2,7 +2,23 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
-import { engine, Invalid } from '../engine.mjs';
+import { engine, Invalid, validatePolicy } from '../engine.mjs';
+
+test('two aliases cannot bypass a resource cooldown or running claim', () => {
+  const app = { type: 'docker', name: 'web', alerts: ['HttpServiceDown'] };
+  const vm = { type: 'qemu', node: 'alpha', vmid: 101, alerts: ['HostDown'] };
+  assert.throws(
+    () => validatePolicy({ first: app, second: { ...app, alerts: ['ContainerDown'] } }),
+    Invalid,
+  );
+  assert.throws(
+    () => validatePolicy({ first: vm, second: { ...vm, type: 'lxc', node: 'beta' } }),
+    Invalid,
+  );
+  assert.doesNotThrow(() =>
+    validatePolicy({ first: app, guest: vm, another: { ...vm, vmid: 102 } }),
+  );
+});
 
 const sql = new PGlite();
 const db = { query: sql.query.bind(sql), connect: async () => ({ query: db.query, release() {} }) };

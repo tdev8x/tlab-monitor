@@ -19,9 +19,9 @@ For a full review use four short sections titled Decision, Evidence, Next check 
 
 ## TLab signal guide
 
-Use deployed rule definitions first. These defaults apply only to the bundled configuration. For probe timelines, conflicting status, groups or suspected outages, apply [monitoring.md](references/monitoring.md). For resource pressure, Docker, Proxmox, mismatched endpoint identities or slow boot, use [runtime.md](references/runtime.md). If the destination's identity is uncertain, flag the risk of credential disclosure before suggesting further checks.
+Use deployed rule definitions first. The thresholds below illustrate one configuration. Ask for the active rule before relying on an interval or threshold. For probe timelines, conflicting status, groups or suspected outages, apply [monitoring.md](references/monitoring.md). For resource pressure, Docker, Proxmox, mismatched endpoint identities or slow boot, use [runtime.md](references/runtime.md). If the destination's identity is uncertain, flag the risk of credential disclosure before suggesting further checks.
 
-| Class | Evidence in the default rule | Decisive comparison |
+| Class | Example rule condition | Decisive comparison |
 | --- | --- | --- |
 | HostDown | Node Exporter scrape failing for 30s | Scrape errors against a service on that exact host |
 | HostHighCPU | Average non-idle CPU above 85% using a 2m rate for 5m | Compare workload, saturation and user latency |

@@ -79,7 +79,12 @@ test('Docker waits only for starting health, never resends the restart', async (
             restarts++;
             return {};
           }
-          if (!restarts) return { Id: 'b'.repeat(64), Name: '/demo' };
+          if (!restarts)
+            return {
+              Id: 'b'.repeat(64),
+              Name: '/demo',
+              State: { Running: false, Status: 'exited' },
+            };
           return {
             State: {
               Running: true,

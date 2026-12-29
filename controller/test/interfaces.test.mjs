@@ -144,6 +144,44 @@ function metrics(url, post, target = 'app', variant = '') {
   return result('matrix', [{ metric: { ...metric, __name__: name }, values }]);
 }
 
+test('ContainerDown checks current Docker state before restart and withholds readiness when paused', async () => {
+  for (const [before, after, expected, count] of [
+    [{ Running: true, Health: { Status: 'healthy' } }, {}, 'precheck_failed', 0],
+    [{ Running: true }, {}, 'precheck_failed', 0],
+    [{ Running: true, Health: { Status: 'starting' } }, {}, 'precheck_failed', 0],
+    [{ Running: false, Restarting: true }, {}, 'precheck_failed', 0],
+    [{ Running: false, Paused: true }, {}, 'precheck_failed', 0],
+    [undefined, {}, 'precheck_failed', 0],
+    [{ Running: false, Status: 'exited' }, { Running: true }, 'runtime_ready', 1],
+    [
+      { Running: true, Health: { Status: 'unhealthy' } },
+      { Running: true, Paused: true },
+      'unconfirmed',
+      1,
+    ],
+  ]) {
+    let posts = 0;
+    const io = createIO(
+      { live: true },
+      {
+        wait: async () => {},
+        local: async (method) => {
+          if (method === 'POST') posts++;
+          return { Name: '/app', Id: 'a'.repeat(64), State: posts ? after : before };
+        },
+      },
+    );
+    const result = await io.execute({
+      mode: 'live',
+      name: 'app',
+      type: 'docker',
+      issue: 'ContainerDown',
+    });
+    assert.equal(posts, count);
+    assert.equal(result, expected);
+  }
+});
+
 test('recovery requires distinct, fresh post-action samples and matching service evidence', async () => {
   for (const [variant, expected, count] of [
     ...['missing', 'duplicate', 'stale', 'already-ok', 'no-sli', 'sli-ok'].map((v) => [
@@ -174,7 +212,11 @@ test('recovery requires distinct, fresh post-action samples and matching service
         posts++;
         assert.equal(path, '/containers/' + id + '/restart');
       }
-      return { Name: '/app', Id: id, State: { Running: true } };
+      const State =
+        !posts && variant === 'container'
+          ? { Running: false, Status: 'exited' }
+          : { Running: true };
+      return { Name: '/app', Id: id, State };
     };
     const send = async (url, opts) => {
       assert.equal(opts.headers, undefined);

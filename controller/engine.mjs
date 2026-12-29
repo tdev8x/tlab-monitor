@@ -13,6 +13,7 @@ const canRecover = ['HttpServiceDown', 'TcpServiceDown', 'HostDown', 'ContainerD
 
 export function validatePolicy(map) {
   check(map && typeof map === 'object' && !Array.isArray(map));
+  const resources = new Set();
   for (const [target, a] of Object.entries(map)) {
     check(label(target) && a && ['docker', 'lxc', 'qemu'].includes(a.type));
     check(
@@ -32,6 +33,11 @@ export function validatePolicy(map) {
           Number.isSafeInteger(a.vmid) &&
           a.vmid >= 100,
       );
+    // Audit claims are keyed by target. Keep one target per resource, even
+    // across a guest migration within the single configured Proxmox cluster.
+    const identity = a.type === 'docker' ? 'docker:' + a.name : 'guest:' + a.vmid;
+    check(!resources.has(identity));
+    resources.add(identity);
   }
   return map;
 }

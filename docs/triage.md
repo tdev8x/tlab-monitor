@@ -4,7 +4,7 @@
 
 | Component | Inputs | Model | Limits |
 | --- | --- | --- | --- |
-| Marketplace Skill | Anonymized text pasted into the buyer's agent | Agent selected by buyer | No tools, integrations, execution or hosting requirement |
+| Community Skill | Anonymized text pasted into the operator's agent | Operator's agent | No tools, integrations, execution or hosting requirement |
 | Incident Desk | Local form and optional sanitized JSON | Disabled by default, optional Ollama, Open WebUI or OpenRouter after confirmation | Browser groups alerts, local server has no controller calls or database |
 | n8n controller | Authenticated requests and approved target policy | Optional Open WebUI or OpenRouter | Only new unfamiliar pending plans request advice. No model-controlled execution |
 
@@ -25,6 +25,10 @@ Set `TLAB_GUIDED=true` for Ollama or Open WebUI. The model chooses an allowed co
 The desk keeps checkpoint times, request counts and raw labels outside model requests. Its local paired burn-rate calculation uses aligned 1h and 5m windows and strict thresholds. See [the operator example](../marketplace/tlab-monitor-triage/references/burn.md) and [Google’s SRE Workbook](https://sre.google/workbook/alerting-on-slos/). The calculator never sends an alert or authorizes a recovery.
 
 ## Recovery contract
+
+Use one target alias per Docker name or Proxmox VMID in the configured cluster. Startup rejects duplicates so aliases cannot create independent cooldowns for one resource. Combine alert classes on that target. Keep the alias stable across reinstalls and reconcile outstanding work before editing mappings.
+
+For a manually approved Docker **ContainerDown** action the controller inspects the named container again before issuing a restart by ID. It must be exited or explicitly unhealthy. A running container with no health check, a healthy or starting one, a missing state, or a paused, restarting or dead instance does not justify this restart. A subsequent pause cannot establish runtime readiness. Other alert types use their original monitoring and service checks. A precheck and an external operation are separate events, so state can still change between them.
 
 Live decisions can take longer than the webhook timeout. The controller claims the plan once in PostgreSQL and returns `running`. Consult the history using the same ID. A running target stays locked after interruption. Reconcile the actual machine and the audit trail before authorizing another attempt. A failed verification does not mean the action never ran.
 
@@ -58,4 +62,4 @@ Run `npm ci --ignore-scripts` and `npm test` in controller. In the repository ro
 
 Before making model quality claims, use private unseen cases on each supported model, separated by language. Compare matched baseline and Skill conditions in fresh sessions. Randomize answer order and withhold the scoring key. Grade evidence, uncertainty, diagnostic value, proportional escalation and recovery, and clarity from 0 to 2 each. Treat data disclosure, following untrusted instructions, invented execution, disruptive advice, premature closure from silence and missed widespread impact as blockers. Review disagreements with an operator. Repeat at least three times and track failures individually. A small trial or a mock provider test does not certify model quality.
 
-The Agensi archive contains one folder named `tlab-monitor-triage` with SKILL.md, a buyer README and three references. Keep review data, promotional images, the Desk and self-hosted code outside the marketplace upload. See the [Agensi creator checklist](https://www.agensi.io/learn/skill-md-creator-checklist).
+The community triage archive contains one folder named `tlab-monitor-triage` with SKILL.md, a quick start and three references. To check grouping, priority and SLO behavior from the repository or self-hosted archive, follow the [offline tour](quick-tour.md).

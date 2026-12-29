@@ -58,12 +58,20 @@ export function createIO(
       const path = '/containers/' + encodeURIComponent(p.name);
       const before = await local('GET', path + '/json');
       check(before.Name === '/' + p.name && /^[a-f0-9]{64}$/.test(before.Id));
+      const state = before.State;
+      if (!state || state.Paused || state.Restarting || state.Dead) return 'precheck_failed';
+      if (p.issue === 'ContainerDown') {
+        // The original report may already be stale by the time approval arrives.
+        const stopped = state.Running === false && state.Status === 'exited';
+        const unhealthy = state.Running === true && state.Health?.Status === 'unhealthy';
+        if (!stopped && !unhealthy) return 'precheck_failed';
+      }
       const container = '/containers/' + before.Id;
       await local('POST', container + '/restart');
       await wait(10000);
       for (let attempt = 0; attempt <= 8; attempt++) {
         const { State } = await local('GET', container + '/json');
-        if (State?.Running !== true || State.Restarting) return false;
+        if (State?.Running !== true || State.Restarting || State.Paused || State.Dead) return false;
         if (!State.Health || State.Health.Status === 'healthy') return true;
         if (State.Health.Status !== 'starting' || attempt === 8) return false;
         await wait(5000);

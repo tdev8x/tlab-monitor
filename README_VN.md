@@ -1,6 +1,12 @@
-# TLab Monitor
+# TLab Monitor Community
 
-[English](README.md) · [Skill phân tích cảnh báo](marketplace/tlab-monitor-triage/SKILL.md) · [Mô tả dự kiến trên chợ](marketplace/LISTING.md)
+[English](README.md) · [Ca trực mẫu](docs/quick-tour.md) · [Skill cộng đồng](marketplace/tlab-monitor-triage/SKILL.md) · [Vận hành](docs/operations.md)
+
+**Cảnh báo đã im, dịch vụ đã phục hồi chưa?** Thử bốn thông báo mẫu để phân biệt lần khôi phục cũ với lỗi mới và xem khi nào cần báo sự cố dù quy tắc SLO chưa kích hoạt.
+
+1. Với Node.js 22.9 trở lên, chạy `node tools/check-community.mjs` từ thư mục gốc để kiểm tra ngoại tuyến.
+2. Chạy `node desk/server.mjs`, chọn **VI** rồi nhập [tệp mẫu](examples/shift.json). Bốn thông báo tạo thành ba nhóm. Khi ghi nhận lỗi giao dịch diện rộng ở nhóm 2, nhóm này sẽ lên đầu.
+3. Nếu đã cài bản cũ, hãy đọc mục **Nâng cấp từ v1.1** trước khi thay workflow hay khởi động Compose. Đường dẫn phê duyệt và thông tin xác thực đã thay đổi.
 
 TLab Monitor nhận cảnh báo Prometheus qua n8n và lưu quyết định vào PostgreSQL. Bộ điều khiển nội bộ có thể khởi động lại container Docker hoặc bật máy khách Proxmox đang tắt. **Bản xem trước mặc định chỉ mô phỏng và chưa cấp quyền cho tài nguyên nào.** Skill riêng chỉ phân tích văn bản người dùng cung cấp.
 
@@ -39,7 +45,7 @@ Mã yêu cầu có hiệu lực mười phút và dùng một lần. Hệ thốn
 - Điền địa chỉ exporter và nhãn `container` riêng cho từng tài nguyên trong [Prometheus](prometheus/prometheus.yml). Mặc định chỉ giám sát chính Prometheus. Tự cung cấp Node Exporter và cAdvisor khi cần. Muốn dò HTTP hoặc TCP, dùng `docker compose --profile blackbox up -d --build` cho bộ dò nội bộ hoặc sửa cả hai địa chỉ Blackbox nếu đã có bộ dò riêng. Chỉ cấu hình đích bạn quản lý. Mẫu HTTP yêu cầu mã 2xx và không tự theo chuyển hướng. Kiểm tra [danh sách đích](http://127.0.0.1:9090/targets) và [Alertmanager](http://127.0.0.1:9093).
 - Tham khảo [targets.example.json](targets.example.json). Mỗi tài nguyên chỉ nên có một ánh xạ. Tạo lại container điều khiển sau khi sửa. Chỉ bật `TLAB_LIVE=true` sau khi thử trong môi trường cách ly. Khi duyệt chạy thật, hệ thống trả `running` rồi tiếp tục xác minh. Xem lịch sử trước khi xử lý thêm. Hệ thống cần đúng một chuỗi dữ liệu gốc và nhiều mẫu mới ổn định. HostDown có thể do lỗi exporter.
 - Proxmox cần `PVE_ORIGIN` dạng `https://pve.example:8006` không có dấu gạch chéo cuối và `PVE_TOKEN` dạng `user@realm!id=secret`. Cấu hình chứng chỉ tin cậy và giới hạn token ở quyền xem trạng thái và bật máy khách cần quản lý.
-- Trên Linux, để dùng Docker, khai báo `DOCKER_GID` bằng mã nhóm của socket rồi chạy `docker compose -f docker-compose.yml -f compose.docker.yml up -d --build`. **Quyền truy cập socket cho phép điều khiển máy chủ.** ContainerDown luôn cần người duyệt và chỉ kiểm tra trạng thái chạy cùng tình trạng sức khỏe nếu có.
+- Trên Linux, để dùng Docker, khai báo `DOCKER_GID` bằng mã nhóm của socket rồi chạy `docker compose -f docker-compose.yml -f compose.docker.yml up -d --build`. **Quyền truy cập socket cho phép điều khiển máy chủ.** ContainerDown cần người duyệt. Bộ điều khiển kiểm tra lại và chỉ khởi động lại khi container đã thoát hoặc báo unhealthy. Mỗi tên Docker hoặc VMID Proxmox chỉ được ánh xạ một lần.
 - Muốn bật `auto:true`, bạn phải cung cấp thêm chỉ số `tlab_service_sli_ok` đo giao dịch người dùng. Hệ thống chặn thao tác khi thiếu chỉ số. Mặc định cần ít nhất 3 mẫu mới theo chu kỳ 15 giây. Chỉ kết quả `verified` mới cho phép dùng lại phương án. Xem [quy tắc xác minh](docs/triage.md#recovery-contract). Sau lỗi hoặc từ chối phải duyệt lại. Dữ liệu cũ và mô phỏng không cấp quyền chạy thật. Nên giữ chế độ duyệt thủ công cho dịch vụ quan trọng.
 - Có thể dùng `NTFY_URL` (chủ đề HTTPS riêng tư) và `NTFY_TOKEN` để gửi thông tin sự cố, gồm tên mục tiêu và mã yêu cầu. Giữ `TLAB_AI_PROVIDER=off` để tắt AI. Khi bật, bộ điều khiển **tự gửi** dữ liệu phân loại cho các kế hoạch mới chưa có tiền lệ, kể cả khi mô phỏng. Xem [cấu hình Open WebUI, OpenRouter và Proxmox](docs/operations.md). Có thể phát sinh phí. Gợi ý chỉ xuất hiện trong phản hồi.
 
@@ -61,6 +67,6 @@ Nhập lại workflow và gán khóa theo hướng dẫn trên. Cập nhật ứ
 
 Chạy `cd controller`, `npm ci --ignore-scripts` rồi `npm test`. Bộ kiểm thử dùng PostgreSQL nhúng và dịch vụ giả lập. Kiểm tra toàn bộ sáu webhook cần chạy hệ thống thử ở trên.
 
-## 📜 Giấy phép
+## Đóng gói
 
-Dự án mã nguồn mở phục vụ cộng đồng quản trị hệ thống và DevOps.
+Chạy `python tools/package.py` bằng Python 3.10 trở lên để tạo ba gói cộng đồng trong `dist/`. Kho hiện chưa có tệp giấy phép.

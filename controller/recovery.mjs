@@ -46,7 +46,9 @@ export async function recover(p, { call, run, wait, clock }) {
     if (p.issue === 'ContainerDown') {
       requireData(p.type === 'docker');
       started = true;
-      return (await run(p)) ? 'runtime_ready' : 'unconfirmed';
+      const result = await run(p);
+      if (result === 'precheck_failed') return result;
+      return result === true ? 'runtime_ready' : 'unconfirmed';
     }
     const { interval, samples, serviceSli, startup = 0 } = p.verification;
     requireData(Object.hasOwn(sources, p.issue));
@@ -129,7 +131,9 @@ export async function recover(p, { call, run, wait, clock }) {
     }
     const prior = await snapshot();
     started = true;
-    if (!(await run(p))) return 'unconfirmed';
+    const result = await run(p);
+    if (result === 'precheck_failed') return result;
+    if (result !== true) return 'unconfirmed';
     const after = clock() / 1000;
     await wait((startup + (samples + 0.5) * interval) * 1000);
     const { now } = await snapshot(after, prior);

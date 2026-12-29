@@ -1,0 +1,8 @@
+{
+  "alerts": [
+    {"status":"firing","labels":{"alertname":"HttpServiceDown","instance":"edge-a","container":"edge"},"startsAt":"2026-01-01T10:00:00Z","fingerprint":"aa01"},
+    {"status":"firing","labels":{"alertname":"HostDown","instance":"node-b","container":"checkout"},"startsAt":"2026-01-01T10:03:00Z","fingerprint":"bb02"},
+    {"status":"firing","labels":{"alertname":"HttpServiceDown","instance":"edge-a","container":"edge"},"startsAt":"2026-01-01T10:00:00Z","fingerprint":"aa01"},
+    {"status":"resolved","labels":{"alertname":"HttpServiceDown","instance":"edge-a","container":"edge"},"startsAt":"2026-01-01T09:00:00Z","fingerprint":"aa01"}
+  ]
+}
