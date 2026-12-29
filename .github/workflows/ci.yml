@@ -47,11 +47,11 @@ jobs:
         run: python3 tools/package.py
       - name: Run the offline tour from the extracted self-hosted archive
         run: |
-          python3 -m zipfile -e dist/TLab-Monitor-Self-Hosted-RC7.zip "$RUNNER_TEMP/community"
+          python3 -m zipfile -e dist/TLab-Monitor-Self-Hosted-RC8.zip "$RUNNER_TEMP/community"
           node "$RUNNER_TEMP/community/tools/check-community.mjs"
       - name: Verify the extracted Incident Desk with AI disabled
         run: |
-          python3 -m zipfile -e dist/TLab-Incident-Desk-RC5.zip "$RUNNER_TEMP/desk-check"
+          python3 -m zipfile -e dist/TLab-Incident-Desk-RC6.zip "$RUNNER_TEMP/desk-check"
           cd "$RUNNER_TEMP/desk-check"
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict'

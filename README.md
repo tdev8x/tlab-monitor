@@ -73,4 +73,6 @@ Run `cd controller`, `npm ci --ignore-scripts` and `npm test`. Tests use embedde
 
 ## Distribution
 
-Run `python tools/package.py` with Python 3.10+ to build the community skill, standalone Desk and self-hosted preview into `dist/`. This repository currently has no license file.
+Run `python tools/package.py` with Python 3.10+ to build the community skill, standalone Desk and self-hosted preview into `dist/`.
+
+[TLab Monitor Community License v1.0](LICENSE) permits free personal, educational and internal business use of covered versions, including private modifications. This is a source-available project. See [commercial permissions](COMMERCIAL-LICENSE.md), [branding](TRADEMARK.md) and [notices](NOTICE). Earlier grants and third-party terms are unaffected.

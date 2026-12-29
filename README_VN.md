@@ -69,4 +69,6 @@ Chạy `cd controller`, `npm ci --ignore-scripts` rồi `npm test`. Bộ kiểm 
 
 ## Đóng gói
 
-Chạy `python tools/package.py` bằng Python 3.10 trở lên để tạo ba gói cộng đồng trong `dist/`. Kho hiện chưa có tệp giấy phép.
+Chạy `python tools/package.py` bằng Python 3.10 trở lên để tạo ba gói cộng đồng trong `dist/`.
+
+[TLab Monitor Community License v1.0](LICENSE) cho phép dùng miễn phí cho cá nhân, học tập, nghiên cứu và vận hành nội bộ doanh nghiệp, kể cả sửa đổi nội bộ. Mã nguồn được công khai có điều kiện. Xem [quyền phân phối và dịch vụ](COMMERCIAL-LICENSE.md), [thương hiệu](TRADEMARK.md) và [thông báo](NOTICE). Quyền đã cấp trước đây và điều khoản của bên thứ ba vẫn giữ nguyên.
