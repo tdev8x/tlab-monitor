@@ -67,6 +67,12 @@ Nhập lại workflow và gán khóa theo hướng dẫn trên. Cập nhật ứ
 
 Chạy `cd controller`, `npm ci --ignore-scripts` rồi `npm test`. Bộ kiểm thử dùng PostgreSQL nhúng và dịch vụ giả lập. Kiểm tra toàn bộ sáu webhook cần chạy hệ thống thử ở trên.
 
+## Bàn giao sự cố
+
+Chạy `node tools/incident-brief.mjs --demo` để xem báo cáo JSON từ dữ liệu mẫu. [Hướng dẫn xuất ngoại tuyến và đọc kết quả webhook](docs/incident-brief.md). Không cần tài khoản trả phí.
+
 ## Đóng gói
 
-Chạy `python tools/package.py` bằng Python 3.10 trở lên để tạo ba gói cộng đồng trong `dist/`. Kho hiện chưa có tệp giấy phép.
+Chạy `python tools/package.py` bằng Python 3.10 trở lên để tạo ba gói cộng đồng trong `dist/`.
+
+[TLab Monitor Community License v1.0](LICENSE) cho phép dùng miễn phí cho cá nhân, học tập, nghiên cứu và vận hành nội bộ doanh nghiệp, kể cả sửa đổi nội bộ. Mã nguồn được công khai có điều kiện. Xem [quyền phân phối và dịch vụ](COMMERCIAL-LICENSE.md), [thương hiệu](TRADEMARK.md) và [thông báo](NOTICE). Quyền đã cấp trước đây và điều khoản của bên thứ ba vẫn giữ nguyên.

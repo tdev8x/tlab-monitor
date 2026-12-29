@@ -20,6 +20,12 @@ def pack(filename, base, files):
         if path.suffix != ".png":
             data = data.decode("utf-8").replace("\r\n", "\n").encode()
         entries[target] = data
+    prefix = f"{SKILL.name}/" if base == SKILL.parent else ""
+    for name in ("LICENSE", "NOTICE", "COMMERCIAL-LICENSE.md", "TRADEMARK.md"):
+        source = ROOT / name
+        if source.resolve() != source or prefix + name in entries:
+            raise ValueError(name)
+        entries[prefix + name] = source.read_text(encoding="utf-8").encode()
     out = OUTPUT / filename
     with ZipFile(out, "w") as package:
         for name, data in entries.items():
@@ -44,11 +50,11 @@ if any(f"({ref})" not in manifest for ref in refs):
     raise ValueError("Missing skill reference")
 
 skill_files = [f"{SKILL.name}/{name}" for name in ["SKILL.md", *refs]]
-pack("TLab-Monitor-Community-Triage-RC6.zip", SKILL.parent,
+pack("TLab-Monitor-Community-Triage-RC7.zip", SKILL.parent,
      {**{path: path for path in skill_files}, "BUYER.md": f"{SKILL.name}/README.md"})
 desk = ["desk/index.html", "desk/desk.css", "desk/app.mjs", "desk/tdev.png",
         "desk/server.mjs", "controller/evidence.mjs", "controller/advisory.mjs", "controller/guided.mjs"]
-pack("TLab-Incident-Desk-RC5.zip", ROOT,
+pack("TLab-Incident-Desk-RC6.zip", ROOT,
      {"desk/README.md": "README.md", **{name: name for name in desk}})
 
 # Never glob a checkout. Operators keep live credentials and deployment data here.
@@ -62,10 +68,11 @@ stack = [
     "prometheus/alertmanager.yml", "prometheus/blackbox.yml", "prometheus/host_alerts.yml",
     "prometheus/prometheus.yml", "prometheus/test/triage.test.yml", "desk/README.md", *desk,
     "docs/operations.md", "docs/triage.md", "docs/quick-tour.md", "marketplace/BUYER.md",
-    "examples/shift.json", "tools/check-community.mjs",
+    "examples/shift.json", "tools/check-community.mjs", "controller/brief.mjs",
+    "examples/brief.json", "tools/incident-brief.mjs", "docs/incident-brief.md",
     "tools/monitor-check.mjs", "tools/prepare-lab.cjs", "tools/package.py",
-    *[f"controller/test/{name}.test.mjs" for name in ("advisory", "desk", "engine", "interfaces", "startup")],
+    *[f"controller/test/{name}.test.mjs" for name in ("advisory", "brief", "desk", "engine", "interfaces", "startup")],
     *[f"n8n-workflows/OC-{i}.json" for i in range(1, 5)],
     *[f"marketplace/tlab-monitor-triage/{name}" for name in ("SKILL.md", *refs)],
 ]
-pack("TLab-Monitor-Self-Hosted-RC7.zip", ROOT, {name: name for name in stack})
+pack("TLab-Monitor-Self-Hosted-RC8.zip", ROOT, {name: name for name in stack})

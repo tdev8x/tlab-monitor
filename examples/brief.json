@@ -1,0 +1,17 @@
+{
+  "alerts": [
+    {"status":"firing","labels":{"alertname":"HostHighCPU","container":"lab-a"}},
+    {"status":"firing","labels":{"alertname":"HttpServiceDown","container":"lab-b"},"startsAt":"2026-01-01T10:00:00Z"},
+    {"status":"firing","labels":{"alertname":"HttpServiceDown","container":"lab-b"},"startsAt":"2026-01-01T10:00:00Z"}
+  ],
+  "observations": [
+    {"row":1,"sample":"gap","impact":"unknown"},
+    {"row":2,"sample":"failing","impact":"degraded","independent":"failed","detail":"timeout",
+     "counts":{"goal":"99.9","limit":"14.4","total1":"10000","bad1":"200","total5":"1000","bad5":"30"}}
+  ],
+  "history": [
+    {"id":"a","target":"lab-b","issue":"HttpServiceDown","mode":"live","result":"verified"},
+    {"id":"b","target":"lab-b","issue":"HttpServiceDown","mode":"simulate","result":"simulated"},
+    {"id":"c","target":"lab-b","issue":"HttpServiceDown","mode":"live","result":"failed"}
+  ]
+}

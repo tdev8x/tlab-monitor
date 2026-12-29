@@ -1,0 +1,89 @@
+TLab Monitor Community License v1.0
+
+1. Scope and adoption
+
+This is a source-available copyright license. It applies only to versions
+distributed with this text by the relevant rights holder on the project's
+official main branch or in an expressly licensed release, and copies of
+those versions. A proposed change in a review branch does not by itself
+adopt this license. Earlier versions and existing grants are unaffected.
+
+"Licensor" means each rights holder offering material they control under
+these terms. "You" means the individual or single legal entity exercising
+these permissions. "Covered Material" means the original project code,
+workflows, configuration, examples, documentation and Community skill
+content supplied under these terms. Separately licensed material, third-party
+components, brands and separately supplied products are excluded. Each
+Licensor grants only rights they hold. By exercising permissions granted
+here you accept the conditions below.
+
+2. Permissions
+
+For the duration of the applicable copyright, subject to these conditions,
+each Licensor grants you a worldwide, non-exclusive, royalty-free,
+non-transferable and non-sublicensable license to copy, install, run,
+study, modify and make internal copies of Covered Material for:
+
+- personal use, homelabs, evaluation, education and research, and
+- your own internal operations, including inside a for-profit business.
+
+You may monitor systems used to deliver your own commercial products.
+You may use AI tools and private integrations for these purposes, subject
+to the same conditions. Employees and contractors may access your copies
+solely to work on your behalf under obligations protecting the material
+at least as strictly as these terms. You are responsible for their use
+and must end their access when that work ends.
+
+3. Conditions and boundaries
+
+Keep this license, NOTICE, TRADEMARK.md, COMMERCIAL-LICENSE.md and existing
+attributions with copies. Identify changes you make and their dates.
+Do not misrepresent modified versions as official. You may submit changes
+to the upstream project for review using its contribution process.
+
+Except as allowed above or under section 4, obtain separate prior written
+permission from the relevant rights holders before you:
+
+- distribute or sublicense Covered Material or modified copies to others,
+  whether free, paid, bundled or made available through a marketplace,
+- sell, rent or package a product, including an AI skill, agent, prompt pack,
+  template or workflow, that incorporates or adapts protected expression
+  from Covered Material, or
+- make Covered Material or a modified version available to third parties
+  as a hosted or managed service, including monitoring customer systems
+  on their behalf as a service.
+
+An internal workflow does not become redistribution merely because it
+produces an incident report for a customer without protected project text.
+
+4. Independent rights
+
+Nothing here restricts use permitted independently by applicable law,
+including mandatory exceptions, or rights under another valid grant.
+GitHub's terms continue to govern use through its service, including
+viewing and forking public repositories. Third-party terms continue to
+apply to their respective material. No exclusive right is asserted over
+ideas, facts, methods, interfaces as such, independently written compatible
+tools, your telemetry or your original reports. Embedded protected material
+retains its original terms. No trademark rights, endorsement or patent
+license are granted. All ungranted rights are reserved.
+
+5. Termination
+
+Your permissions terminate automatically on breach. Stop the affected use.
+If you fully cure a first breach within 30 days of discovering it, your
+permissions are reinstated automatically from the date of cure. Otherwise
+reinstatement requires written permission. On final termination, stop all
+use relying on this license and delete copies except as required by law.
+Termination does not affect accrued claims or independent rights.
+Sections 4, 5 and 6 survive termination.
+
+6. Warranty and liability
+
+To the extent permitted by applicable law, Covered Material is provided
+"as is", without any warranty, including merchantability, fitness for a
+particular purpose or non-infringement. To the same extent, no Licensor
+is liable for claims or damages arising from its use or inability to use
+it, including lost data, downtime or failed recovery. Nothing limits
+liability that cannot legally be excluded. You remain responsible for
+testing, backups, access control and operational decisions.

@@ -1,0 +1,16 @@
+TLab Monitor Community
+Maintained by TDEV (GitHub account tdev8x).
+Project of record: https://github.com/tdev8x/tlab-monitor
+
+Copyright in original contributions remains with the respective rights
+holders. See LICENSE for scope and effective versions. This notice is
+not a transfer of rights or a representation of exclusive authorship.
+
+External components including Prometheus, Alertmanager, Blackbox Exporter,
+n8n, PostgreSQL, Node.js, container images and npm dependencies are governed
+by their respective terms. The packaging script does not bundle those
+runtimes or dependency trees. Consult the selected versions' licenses
+before deploying them or offering a service. Preserve upstream notices.
+
+Professional skill packs and their private reference material are outside
+this distribution.
