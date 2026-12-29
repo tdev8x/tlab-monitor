@@ -71,6 +71,10 @@ Reimport and bind the workflows as above. Replace old GET approval links and cli
 
 Run `cd controller`, `npm ci --ignore-scripts` and `npm test`. Tests use embedded PostgreSQL and stubbed external services. A full local smoke test requires the stack above.
 
+## Prepare a handoff
+
+Run `node tools/incident-brief.mjs --demo` for a reduced JSON report of a synthetic incident. [Use the offline exporter or read the alert response](docs/incident-brief.md). No paid account is required.
+
 ## Distribution
 
 Run `python tools/package.py` with Python 3.10+ to build the community skill, standalone Desk and self-hosted preview into `dist/`.

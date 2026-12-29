@@ -23,10 +23,13 @@ assert.equal((await call('approve', 'tlab-decision', decision)).status, 'simulat
 assert.equal((await call('approve', 'tlab-decision', decision)).status, 'unavailable');
 const { history } = await call('read', 'tlab-get-history');
 assert.ok(history.some((row) => row.id === item.id && row.result === 'simulated'));
-const { results } = await call('ingest', 'prometheus-alerts', {
+const { results, brief } = await call('ingest', 'prometheus-alerts', {
   alerts: [{ status: 'firing', labels: { container: 'preview', alertname: 'HostHighCPU' } }],
 });
 assert.equal(results[0].status, 'observe');
+assert.equal(brief.schema, 'tlab.brief.v1');
+assert.equal(brief.cases[0].history, null);
+assert.equal(brief.cases[0].issue, 'HostHighCPU');
 assert.equal(
   (await call('ingest', 'tlab-save-metrics', { metrics: { preview: { cpu: 5, memory: 30 } } }))
     .count,

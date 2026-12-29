@@ -68,9 +68,10 @@ stack = [
     "prometheus/alertmanager.yml", "prometheus/blackbox.yml", "prometheus/host_alerts.yml",
     "prometheus/prometheus.yml", "prometheus/test/triage.test.yml", "desk/README.md", *desk,
     "docs/operations.md", "docs/triage.md", "docs/quick-tour.md", "marketplace/BUYER.md",
-    "examples/shift.json", "tools/check-community.mjs",
+    "examples/shift.json", "tools/check-community.mjs", "controller/brief.mjs",
+    "examples/brief.json", "tools/incident-brief.mjs", "docs/incident-brief.md",
     "tools/monitor-check.mjs", "tools/prepare-lab.cjs", "tools/package.py",
-    *[f"controller/test/{name}.test.mjs" for name in ("advisory", "desk", "engine", "interfaces", "startup")],
+    *[f"controller/test/{name}.test.mjs" for name in ("advisory", "brief", "desk", "engine", "interfaces", "startup")],
     *[f"n8n-workflows/OC-{i}.json" for i in range(1, 5)],
     *[f"marketplace/tlab-monitor-triage/{name}" for name in ("SKILL.md", *refs)],
 ]

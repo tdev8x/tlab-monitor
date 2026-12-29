@@ -49,6 +49,7 @@ jobs:
         run: |
           python3 -m zipfile -e dist/TLab-Monitor-Self-Hosted-RC8.zip "$RUNNER_TEMP/community"
           node "$RUNNER_TEMP/community/tools/check-community.mjs"
+          node "$RUNNER_TEMP/community/tools/incident-brief.mjs" --demo
       - name: Verify the extracted Incident Desk with AI disabled
         run: |
           python3 -m zipfile -e dist/TLab-Incident-Desk-RC6.zip "$RUNNER_TEMP/desk-check"

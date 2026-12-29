@@ -2,6 +2,7 @@ import { verificationPolicy } from './recovery.mjs';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { normalize, fields } from './evidence.mjs';
+import { webhookBrief } from './brief.mjs';
 
 export class Invalid extends Error {}
 export function check(condition) {
@@ -246,7 +247,7 @@ export function engine(db, cfg, io) {
         }
         results.push(await propose({ target, issue }, true));
       }
-      return { results };
+      return { results, brief: webhookBrief(data.alerts) };
     }
     if (route === 'metrics') {
       check(data.metrics && typeof data.metrics === 'object' && !Array.isArray(data.metrics));

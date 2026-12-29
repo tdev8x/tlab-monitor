@@ -67,6 +67,10 @@ Nhập lại workflow và gán khóa theo hướng dẫn trên. Cập nhật ứ
 
 Chạy `cd controller`, `npm ci --ignore-scripts` rồi `npm test`. Bộ kiểm thử dùng PostgreSQL nhúng và dịch vụ giả lập. Kiểm tra toàn bộ sáu webhook cần chạy hệ thống thử ở trên.
 
+## Bàn giao sự cố
+
+Chạy `node tools/incident-brief.mjs --demo` để xem báo cáo JSON từ dữ liệu mẫu. [Hướng dẫn xuất ngoại tuyến và đọc kết quả webhook](docs/incident-brief.md). Không cần tài khoản trả phí.
+
 ## Đóng gói
 
 Chạy `python tools/package.py` bằng Python 3.10 trở lên để tạo ba gói cộng đồng trong `dist/`.
