@@ -139,6 +139,9 @@ export function guided(e) {
   if (['exit137', 'oom'].includes(e.detail)) choices.add('memory');
   if (e.detail === 'storage') choices.add('storage');
   if (e.detail === 'unhealthy') choices.add('runtime');
+  // A fresh refusal provides stronger evidence than a generic missing-series fallback.
+  if (e.sample === 'failing' && e.detail === 'refused' && e.issue === 'HostDown')
+    choices.add('tcp');
   choices.add(byIssue[e.issue]);
   if (choices.size === 1) choices.add(choices.has('telemetry') ? 'scope' : 'telemetry');
   const ids = [...choices];

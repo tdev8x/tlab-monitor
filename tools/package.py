@@ -48,7 +48,7 @@ pack("TLab-Monitor-Agensi-RC5.zip", SKILL.parent,
      {**{path: path for path in skill_files}, "BUYER.md": f"{SKILL.name}/README.md"})
 desk = ["desk/index.html", "desk/desk.css", "desk/app.mjs", "desk/tdev.png",
         "desk/server.mjs", "controller/evidence.mjs", "controller/advisory.mjs", "controller/guided.mjs"]
-pack("TLab-Incident-Desk-RC4.zip", ROOT,
+pack("TLab-Incident-Desk-RC5.zip", ROOT,
      {"desk/README.md": "README.md", **{name: name for name in desk}})
 
 # Never glob a checkout. Operators keep live credentials and deployment data here.
@@ -67,4 +67,4 @@ stack = [
     *[f"n8n-workflows/OC-{i}.json" for i in range(1, 5)],
     *[f"marketplace/tlab-monitor-triage/{name}" for name in ("SKILL.md", *refs)],
 ]
-pack("TLab-Monitor-Self-Hosted-RC5.zip", ROOT, {name: name for name in stack})
+pack("TLab-Monitor-Self-Hosted-RC6.zip", ROOT, {name: name for name in stack})

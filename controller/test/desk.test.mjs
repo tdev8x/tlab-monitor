@@ -100,6 +100,19 @@ test('burn uses strict threshold, nested event counts and exact decimal comparis
     assert.equal(burnPair({ ...row, ...invalid }).status, 'incomplete');
   assert.equal(burnPair({ ...row, bad1: '0', bad5: '0' }).hour.burn, 0);
 });
+test('fresh exporter refusals suggest listener and path comparisons, not a missing series', () => {
+  const evidence = {
+    issue: 'HostDown',
+    detail: 'refused',
+    sample: 'failing',
+    independent: 'passed',
+  };
+  const allowed = (changes) =>
+    guided(normalize({ ...evidence, ...changes })).schema.properties.focus.enum;
+  assert.deepEqual(allowed({}), ['tcp', 'exporter']);
+  assert.ok(allowed({ impact: 'outage' }).includes('scope'));
+  assert.ok(allowed({ sample: 'gap' }).includes('telemetry'));
+});
 test('guided advice chooses bounded bilingual comparisons across all issue types', async () => {
   for (const issue of fields.issue)
     for (const language of ['vi', 'en']) {
