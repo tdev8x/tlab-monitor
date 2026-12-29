@@ -1,73 +1,81 @@
-version: '3.8'
-
 services:
-  # ==============================================================================
-  # 1. DATABASE (Audit Log & AI Memory Storage)
-  # ==============================================================================
   tlab-db:
     image: postgres:15-alpine
-    container_name: tlab_postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${DB_USER:-tlab_user}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Run node setup.mjs first}
       POSTGRES_DB: ${DB_NAME:-tlab_db}
       TZ: ${TZ:-Asia/Ho_Chi_Minh}
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h localhost -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
     volumes:
       - tlab_db_data:/var/lib/postgresql/data
-      # Automatically load the 3-table schema on the first run
-      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-    networks:
-      - tlab_net
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./database/002_approval.sql:/docker-entrypoint-initdb.d/02-approval.sql:ro
+      - ./database/003_controller.sql:/docker-entrypoint-initdb.d/03-controller.sql:ro
+    secrets: [db_app]
+    networks: [backend]
 
-  # ==============================================================================
-  # 2. CENTRAL BRAIN (n8n Automation Engine)
-  # ==============================================================================
-  tlab-engine:
-    image: docker.n8n.io/n8nio/n8n:latest
-    container_name: tlab_n8n
+  controller:
+    build: ./controller
     restart: unless-stopped
-    ports:
-      - "5678:5678"
+    depends_on:
+      tlab-db:
+        condition: service_healthy
+    networks: [backend, outbound, probes]
+    secrets: [ingest, approve, read, db_app]
+    volumes:
+      - ./targets.json:/app/targets.json:ro
     environment:
-      - GENERIC_TIMEZONE=${TZ:-Asia/Ho_Chi_Minh}
-      - TZ=${TZ:-Asia/Ho_Chi_Minh}
-      # --- Inject .env variables into n8n for dynamic AI lookups ---
-      - N8N_LOCAL_IP=${N8N_LOCAL_IP}
-      - N8N_PUBLIC_DOMAIN=${N8N_PUBLIC_DOMAIN}
-      - NTFY_PUBLIC_DOMAIN=${NTFY_PUBLIC_DOMAIN}
-      - NTFY_BASE64_CREDENTIALS=${NTFY_BASE64_CREDENTIALS}
-      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
-      - PROXMOX_API_TOKEN=${PROXMOX_API_TOKEN}
+      PGHOST: tlab-db
+      PGUSER: tlab_controller
+      PGDATABASE: ${DB_NAME:-tlab_db}
+      TLAB_LIVE: ${TLAB_LIVE:-false}
+      PVE_ORIGIN: ${PVE_ORIGIN:-}
+      PVE_TOKEN: ${PVE_TOKEN:-}
+      NTFY_URL: ${NTFY_URL:-}
+      NTFY_TOKEN: ${NTFY_TOKEN:-}
+      TLAB_AI_KEY: ${TLAB_AI_KEY:-}
+      TLAB_AI_PROVIDER: ${TLAB_AI_PROVIDER:-}
+      TLAB_GUIDED: ${TLAB_GUIDED:-false}
+      TLAB_WEBUI_ORIGIN: ${TLAB_WEBUI_ORIGIN:-}
+      TLAB_WEBUI_KEY: ${TLAB_WEBUI_KEY:-}
+      TLAB_MODEL: ${TLAB_MODEL:-}
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+
+  tlab-engine:
+    image: docker.n8n.io/n8nio/n8n:2.50.20
+    restart: unless-stopped
+    ports: ["127.0.0.1:5678:5678"]
+    environment:
+      GENERIC_TIMEZONE: ${TZ:-Asia/Ho_Chi_Minh}
+      TZ: ${TZ:-Asia/Ho_Chi_Minh}
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
+      EXECUTIONS_DATA_SAVE_ON_ERROR: none
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS: "false"
     volumes:
       - tlab_n8n_data:/home/node/.n8n
-    depends_on:
-      - tlab-db
-    networks:
-      - tlab_net
+    depends_on: [controller]
+    networks: [backend, tlab_net]
 
-  # ==============================================================================
-  # 3. DOCKER COMMUNICATION CHANNEL (Secure API Execution)
-  # ==============================================================================
-  tlab-docker-proxy:
-    image: alpine/socat
-    container_name: tlab_docker_proxy
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.30.0
+    profiles: [blackbox]
     restart: unless-stopped
-    command: TCP-LISTEN:2375,fork,reuseaddr UNIX-CONNECT:/var/run/docker.sock
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    ports:
-      # CRITICAL: Only expose this port to Localhost for security
-      - "127.0.0.1:2375:2375"
-    networks:
-      - tlab_net
+      - ./prometheus/blackbox.yml:/config/blackbox.yml:ro
+    command: ["--config.file=/config/blackbox.yml"]
+    networks: [tlab_net]
 
-  # ==============================================================================
-  # 4. OBSERVABILITY STACK (Prometheus & Alertmanager)
-  # ==============================================================================
   tlab-prometheus:
-    image: prom/prometheus:latest
-    container_name: tlab_prometheus
+    image: prom/prometheus:v3.17.0
     restart: unless-stopped
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
@@ -77,30 +85,39 @@ services:
       - '--config.file=/etc/prometheus/prometheus.yml'
       - '--storage.tsdb.path=/prometheus'
       - '--storage.tsdb.retention.time=15d'
-    ports:
-      - "9090:9090"
-    networks:
-      - tlab_net
+    ports: ["127.0.0.1:9090:9090"]
+    networks: [tlab_net, probes]
 
   tlab-alertmanager:
-    image: prom/alertmanager:latest
-    container_name: tlab_alertmanager
+    image: prom/alertmanager:v0.35.1
     restart: unless-stopped
     volumes:
       - ./prometheus/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    secrets: [ingest]
     command:
       - '--config.file=/etc/alertmanager/alertmanager.yml'
       - '--storage.path=/alertmanager'
-    ports:
-      - "9093:9093"
-    networks:
-      - tlab_net
+    ports: ["127.0.0.1:9093:9093"]
+    networks: [tlab_net]
 
 networks:
-  tlab_net:
-    driver: bridge
+  backend:
+    internal: true
+  probes:
+    internal: true
+  outbound: {}
+  tlab_net: {}
 
-# Docker manages volume permissions automatically
+secrets:
+  db_app:
+    file: ./secrets/db_app
+  ingest:
+    file: ./secrets/ingest
+  approve:
+    file: ./secrets/approve
+  read:
+    file: ./secrets/read
+
 volumes:
   tlab_db_data:
   tlab_n8n_data:

@@ -1,0 +1,7 @@
+# Opt-in only. Socket access gives the controller control over the Docker host.
+services:
+  controller:
+    group_add:
+      - "${DOCKER_GID:?Set DOCKER_GID to the numeric group of the local socket}"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
